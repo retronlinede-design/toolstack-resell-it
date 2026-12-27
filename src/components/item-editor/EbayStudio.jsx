@@ -1,4 +1,10 @@
 import {
+  conditionNeedsReview,
+  conditionReviewKey,
+  outputNeedsReview,
+  outputReviewKey,
+  listingCopyBlockReason,
+  validListingPrice,
   generateHtmlDescription,
   generateListingDraft,
   generatedConditionText,
@@ -46,6 +52,10 @@ export function EbayStudio({
   onUpdateListingTitle,
   onCopyText,
 }) {
+  const conditionReview = conditionNeedsReview(form);
+  const outputReview = outputNeedsReview(form);
+  const conditionBlocked = Boolean(listingCopyBlockReason(form, "condition"));
+  const descriptionBlocked = Boolean(listingCopyBlockReason(form, "html"));
   return (
     <div className="space-y-4">
       <GptListingImport form={form} setForm={setForm} sanitizeHtmlPreview={sanitizeHtmlPreview} />
@@ -56,6 +66,7 @@ export function EbayStudio({
           </div>
           <ListingReadinessBadge item={form} />
         </div>
+        {(conditionReview || outputReview) && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><strong>Review required before copying.</strong> {conditionReview && "Check condition wording against the recorded facts. "}{outputReview && "Saved description differs from current item details."}</div>}
         <div className="mt-3 rounded-xl border border-orange-200 bg-white">
           <button type="button" onClick={onToggleListingChecks} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold text-orange-900 hover:bg-orange-50">
             <span>Listing Checks</span>
@@ -75,7 +86,7 @@ export function EbayStudio({
             <span className={`mt-1 block text-xs font-semibold ${(form.ebayTitle || form.listingTitle || generatedListingTitle(form)).length > 80 ? "text-red-700" : "text-stone-500"}`}>{(form.ebayTitle || form.listingTitle || generatedListingTitle(form)).length}/80 characters</span>
           </label>
           <Input label="Suggested Listing Price (€)" value={form.suggestedListingPrice || ""} onChange={(e) => setForm({ ...form, suggestedListingPrice: e.target.value })} />
-          <Input label="Chosen Listing Price (€)" value={form.chosenListingPrice || ""} onChange={(e) => setForm({ ...form, chosenListingPrice: e.target.value })} />
+          <div><Input label="Chosen Listing Price (€)" value={form.chosenListingPrice || ""} onChange={(e) => setForm({ ...form, chosenListingPrice: e.target.value })} />{!validListingPrice(form.chosenListingPrice) && <p role="status" className="mt-1 text-xs font-semibold text-red-700">Enter a positive EUR price before marking the listing ready.</p>}</div>
           <div className="rounded-2xl border border-orange-200 bg-orange-50/60 p-3 lg:col-span-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-orange-800">{formListingSectionHeadings.productDescription}</p>
           <p className="mt-1 text-xs leading-5 text-stone-600">Describe what the item is, important features, compatibility, and general product information.</p>
@@ -118,13 +129,14 @@ export function EbayStudio({
             </label>
             <label className="block sm:col-span-2">
               <span className="mb-1.5 block text-xs font-semibold text-neutral-600">{conditionDefectsLabel}</span>
-              <textarea value={form.defectsNotes || form.conditionNotes || ""} onChange={(e) => setForm({ ...form, defectsNotes: e.target.value, conditionNotes: "" })} className="min-h-20 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
+              <textarea value={form.defectsNotes || ""} onChange={(e) => setForm({ ...form, defectsNotes: e.target.value })} className="min-h-20 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
               <span className="mt-1 block text-xs leading-5 text-stone-500">Scratches, wear, missing parts, battery condition, etc.</span>
             </label>
             <label className="block sm:col-span-2">
               <span className="mb-1.5 block text-xs font-semibold text-neutral-600">Condition Preview</span>
               <textarea value={generatedConditionText(form)} readOnly className="min-h-20 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-700 outline-none" />
             </label>
+            {conditionReview && <div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 sm:col-span-2"><p className="font-semibold">Recorded facts may not be reflected in the condition wording.</p>{form.conditionNotes && <p className="mt-1 whitespace-pre-wrap">Condition notes: {form.conditionNotes}</p>}{form.defectsNotes && <p className="mt-1 whitespace-pre-wrap">Defects: {form.defectsNotes}</p>}{form.testedStatus && <p className="mt-1">Test status: {form.testedStatus}</p>}{defectDisclosureItems.filter(([key]) => form.defectDisclosure?.[key]).length > 0 && <p className="mt-1">Selected defects: {defectDisclosureItems.filter(([key]) => form.defectDisclosure?.[key]).map(([,label]) => label).join(", ")}</p>}<p className="mt-1 text-xs">Review the eBay condition field above against all recorded defects and testing details. Edit the wording first if necessary.</p><button type="button" onClick={() => setForm(current => ({ ...current, conditionReviewKey: conditionReviewKey(current) }))} className="mt-2 rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold">Confirm condition wording reviewed</button></div>}
             <div className="rounded-xl border border-orange-200 bg-white">
               <button type="button" onClick={onToggleListingConditionHelpers} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold text-orange-900 hover:bg-orange-50">
                 <span>Advanced Condition Helpers</span>
@@ -204,10 +216,11 @@ export function EbayStudio({
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => onCopyText("title", form.ebayTitle || form.listingTitle || generatedListingTitle(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Title</button>
-          <button type="button" onClick={() => onCopyText(formListingLabels.condition.toLowerCase(), generatedConditionText(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Condition</button>
-          <button type="button" onClick={() => onCopyText("HTML description", form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy HTML Description</button>
+          <button type="button" disabled={conditionBlocked} title={listingCopyBlockReason(form, "condition")} onClick={() => onCopyText(formListingLabels.condition.toLowerCase(), generatedConditionText(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100 disabled:opacity-40 disabled:cursor-not-allowed">Copy Condition</button>
+          <button type="button" disabled={descriptionBlocked} title={listingCopyBlockReason(form, "html")} onClick={() => onCopyText("HTML description", form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100 disabled:opacity-40 disabled:cursor-not-allowed">Copy HTML Description</button>
         </div>
         {hasListingPreviewInput(form) && <div className="mt-3 max-h-80 overflow-auto rounded-xl border border-neutral-200 bg-neutral-50 p-3"><div dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form)) }} /></div>}
+        {outputReview && <div role="alert" className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950"><p className="font-semibold">Saved listing output differs from current item details.</p><p className="mt-1">Generate Locally to refresh both descriptions, or review the saved HTML and plain text (Advanced Output) against the item facts before retaining custom wording. Nothing is overwritten automatically.</p><button type="button" disabled={conditionReview} onClick={() => setForm(current => ({ ...current, outputReviewKey: outputReviewKey(current) }))} className="mt-2 rounded-lg border border-amber-400 bg-white px-3 py-1.5 font-semibold disabled:opacity-40">Confirm saved descriptions reviewed</button></div>}
         <div className="mt-3 rounded-xl border border-orange-200 bg-white">
           <button type="button" onClick={onToggleListingAdvancedOutput} className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm font-semibold text-orange-900 hover:bg-orange-50">
             <span>Advanced Output</span>
@@ -224,7 +237,7 @@ export function EbayStudio({
                 <textarea value={form.generatedHtmlDescription || form.htmlDescription || ""} onChange={(e) => setForm({ ...form, generatedHtmlDescription: e.target.value, htmlDescription: e.target.value })} className="min-h-28 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 font-mono text-xs outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
               </label>
               <div className="flex flex-wrap gap-2 lg:col-span-2">
-                <button type="button" onClick={() => onCopyText(formListingLabels.description.toLowerCase(), form.generatedPlainDescription || form.descriptionText || generateListingDraft(form).description)} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Plain Description</button>
+                <button type="button" disabled={descriptionBlocked} title={listingCopyBlockReason(form, "plain")} onClick={() => onCopyText(formListingLabels.description.toLowerCase(), form.generatedPlainDescription || form.descriptionText || generateListingDraft(form).description)} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100 disabled:opacity-40 disabled:cursor-not-allowed">Copy Plain Description</button>
                 <button type="button" onClick={() => onCopyText("shipping notes", form.shippingNotes || "")} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Shipping Notes</button>
               </div>
             </div>

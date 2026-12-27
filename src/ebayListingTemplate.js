@@ -187,11 +187,14 @@ function conditionDetailLines(item) {
   ].filter(Boolean);
 }
 
+export function generatedConditionFromFacts(item) {
+  return [generatedConditionBaseText(item), ...conditionDetailLines(item)].filter(Boolean).join("\n");
+}
+
 export function generatedConditionText(item) {
   const manualCondition = ebayConditionText(item).trim();
   if (manualCondition) return manualCondition;
-  const baseCondition = generatedConditionBaseText(item);
-  return [baseCondition, ...conditionDetailLines(item)].filter(Boolean).join("\n") || (isGermanListing(item) ? "Bitte Zustand selbst prüfen und Beschreibung beachten." : "Please review the description for condition details.");
+  return generatedConditionFromFacts(item) || (isGermanListing(item) ? "Bitte Zustand selbst prüfen und Beschreibung beachten." : "Please review the description for condition details.");
 }
 
 function privateSellerNote(item) {
@@ -356,10 +359,76 @@ export function generateListingDraft(item, { preferSaved = true } = {}) {
   };
 }
 
+// Review keys are local change detectors, not security signatures. No listing is rewritten on load.
+function reviewKey(values) {
+  const text = JSON.stringify(values);
+  let a = 2166136261, b = 0x9e3779b9;
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 16777619);
+    b = Math.imul(b ^ text.charCodeAt(i), 2246822519);
+  }
+  return `v1:${text.length}:${a >>> 0}:${b >>> 0}`;
+}
+
+export function validListingPrice(value) {
+  if (typeof value !== "string" && typeof value !== "number") return false;
+  const text = String(value).trim();
+  return /^\d+(?:[.,]\d{1,2})?$/.test(text) && Number.isFinite(Number(text.replace(",", "."))) && Number(text.replace(",", ".")) > 0;
+}
+
+const defectTerms = {
+  scratches: ["scratch", "kratz"],
+  dents: ["dent", "dellen", "delle"],
+  cracks: ["crack", "riss", "risse"],
+  discoloration: ["discolor", "verfärb"],
+  missingParts: ["missing part", "fehlend"],
+  notTested: ["not tested", "nicht getestet", "ungeprüft"],
+  partiallyWorking: ["partially working", "teilweise funktions"],
+  repairNeeded: ["repair", "reparatur", "defekt"],
+  other: ["other defect", "sonstige mängel"],
+};
+function comparableText(value) { return String(value || "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+export function conditionReviewKey(item) {
+  return reviewKey([ebayConditionText(item), item.conditionGrade || "", item.testedStatus || "Not specified", item.conditionNotes || "", item.defectsNotes || "", normalizeBooleanRecord(item.defectDisclosure, defaultDefectDisclosure), normalizeListingLanguageValue(item)]);
+}
+
+export function conditionNeedsReview(item) {
+  const manual = comparableText(ebayConditionText(item));
+  if (!manual || item.conditionReviewKey === conditionReviewKey(item)) return false;
+  const notes = [item.conditionNotes, item.defectsNotes].map(comparableText).filter(Boolean);
+  if (notes.some(note => !manual.includes(note))) return true;
+  const limitedTestTerms = { "Not tested": defectTerms.notTested, "Partially tested": ["partially tested", "teilweise getestet", "teilgeprüft", "teilweise geprüft"], "Defective / repair needed": defectTerms.repairNeeded };
+  const requiredTerms = limitedTestTerms[item.testedStatus];
+  if (requiredTerms && !requiredTerms.some(term => manual.includes(term))) return true;
+  const flags = normalizeBooleanRecord(item.defectDisclosure, defaultDefectDisclosure);
+  // Free-form translations and paraphrases can be confirmed by the seller instead.
+  return Object.entries(flags).some(([key, checked]) => checked && !(defectTerms[key] || []).some(term => manual.includes(term)));
+}
+
+export function outputReviewKey(item) {
+  const fresh = generateListingDraft(item, { preferSaved: false });
+  const saved = generateListingDraft(item);
+  return reviewKey([fresh, saved, conditionReviewKey(item)]);
+}
+
+export function outputNeedsReview(item) {
+  const fresh = generateListingDraft(item, { preferSaved: false });
+  const saved = generateListingDraft(item);
+  const differs = saved.description !== fresh.description || saved.htmlDescription !== fresh.htmlDescription;
+  return differs && item.outputReviewKey !== outputReviewKey(item);
+}
+
+export function listingCopyBlockReason(item, kind) {
+  if (["condition", "plain", "html"].includes(kind) && conditionNeedsReview(item)) return "Review condition wording against the recorded condition and defects before copying.";
+  if (["plain", "html"].includes(kind) && outputNeedsReview(item)) return "Saved listing output differs from current item details. Regenerate or explicitly review it before copying.";
+  return "";
+}
+
 export function listingCompleteness(item) {
   const checks = [
     ["eBay Title", Boolean(String(item.ebayTitle || item.listingTitle || generatedListingTitle(item) || "").trim())],
-    ["Price", Boolean(item.chosenListingPrice)],
+    ["Price", validListingPrice(item.chosenListingPrice)],
     ["Description / Item Details", Boolean(String(item.productDescriptionText || "").trim())],
     ["Condition Text", Boolean(ebayConditionText(item).trim())],
     ["Shipping Notes", Boolean(String(item.shippingNotes || "").trim())],
@@ -387,7 +456,9 @@ export function listingWarnings(item) {
   const pack = listingPack(item);
   const { checks } = listingCompleteness(item);
   return [
-    ...checks.filter(([, done]) => !done).map(([label]) => `${label} is missing`),
+    ...checks.filter(([, done]) => !done).map(([label]) => label === "Price" ? "Chosen listing price must be a positive EUR amount" : `${label} is missing`),
+    conditionNeedsReview(item) && "Condition wording needs review against recorded condition and defects",
+    outputNeedsReview(item) && "Saved listing output differs from current item details; regenerate or review before copying",
     pack.title.length > 80 && "Title is over 80 characters",
     hasLanguageMismatch(item) && "Language may not match the selected listing language",
   ].filter(Boolean);

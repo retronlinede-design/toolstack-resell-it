@@ -36,7 +36,8 @@ import { matchesStockIssueFilter, stockItemNeedsProof as needsProofRecord } from
 import {
   generateHtmlDescription,
   generateListingDraft,
-  generatedConditionBaseText,
+  generatedConditionFromFacts,
+  listingCopyBlockReason,
   generatedConditionText,
   generatedListingTitle,
   hasListingPreviewInput,
@@ -1802,7 +1803,7 @@ export default function ResellerItApp() {
 
   function generateCurrentListingDraft() {
     const currentEbayCondition = ebayConditionText(form);
-    const initializedEbayCondition = currentEbayCondition || generatedConditionBaseText(form);
+    const initializedEbayCondition = currentEbayCondition || generatedConditionFromFacts(form);
     const draftSource = { ...form, ebay: { ...(form.ebay || {}), conditionText: initializedEbayCondition } };
     const draft = generateListingDraft(draftSource, { preferSaved: false });
     const syncedResearchQuery = searchQueryManuallyEdited ? form.researchQuery : draft.title;
@@ -1827,7 +1828,7 @@ export default function ResellerItApp() {
   function generateFullListingPack() {
     const shippingNotes = listingShippingText(form);
     const currentEbayCondition = ebayConditionText(form);
-    const initializedEbayCondition = currentEbayCondition || generatedConditionBaseText(form);
+    const initializedEbayCondition = currentEbayCondition || generatedConditionFromFacts(form);
     const packSource = { ...form, shippingNotes, ebay: { ...(form.ebay || {}), conditionText: initializedEbayCondition } };
     const draft = generateListingDraft(packSource, { preferSaved: false });
     const syncedResearchQuery = searchQueryManuallyEdited ? form.researchQuery : draft.title;
@@ -1857,6 +1858,12 @@ export default function ResellerItApp() {
       listingTitle: value,
       researchQuery: searchQueryManuallyEdited ? form.researchQuery : value,
     });
+  }
+
+  function copyListingText(item, kind, label, text) {
+    const reason = listingCopyBlockReason(item, kind);
+    if (reason) { setToastMessage(reason); return; }
+    return copyText(label, text);
   }
 
   async function copyText(label, text) {
@@ -2560,7 +2567,7 @@ export default function ResellerItApp() {
                       <textarea value={form.defectsNotes || form.conditionNotes || ""} onChange={(e) => setForm({ ...form, defectsNotes: e.target.value, conditionNotes: "" })} className="min-h-20 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
                       <span className="mt-1 block text-xs leading-5 text-stone-500">Scratches, wear, missing parts, battery condition, etc.</span>
                     </label>
-                    <button type="button" onClick={() => copyText(formListingLabels.condition.toLowerCase(), generatedConditionText(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100 sm:w-fit">Copy Condition Text</button>
+                    <button type="button" onClick={() => copyListingText(form, "condition", formListingLabels.condition.toLowerCase(), generatedConditionText(form))} className="rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100 sm:w-fit">Copy Condition Text</button>
                   </div>
                 </div>
                 <label className="block">
@@ -2569,7 +2576,7 @@ export default function ResellerItApp() {
                     <TranslationButtons onTranslate={(target) => openTranslator(target, form.generatedPlainDescription || form.descriptionText || generateListingDraft(form).description)} />
                   </span>
                   <textarea value={form.generatedPlainDescription || form.descriptionText || ""} onChange={(e) => setForm({ ...form, generatedPlainDescription: e.target.value, descriptionText: e.target.value })} className="min-h-28 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
-                  <button type="button" onClick={() => copyText(formListingLabels.description.toLowerCase(), form.generatedPlainDescription || form.descriptionText || generateListingDraft(form).description)} className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Plain Description</button>
+                  <button type="button" onClick={() => copyListingText(form, "plain", formListingLabels.description.toLowerCase(), form.generatedPlainDescription || form.descriptionText || generateListingDraft(form).description)} className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy Plain Description</button>
                 </label>
                 <div className="rounded-xl bg-neutral-50 p-3 lg:col-span-2"><p className="text-xs font-semibold text-neutral-500">Included accessories</p><p className="mt-1 text-sm text-neutral-700">{includedAccessoryNames(form.includedAccessories, form.includedItems).join(", ") || "Not specified"}</p></div>
                 <label className="block lg:col-span-2">
@@ -2578,7 +2585,7 @@ export default function ResellerItApp() {
                     <TranslationButtons onTranslate={(target) => openTranslator(target, form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form))} />
                   </span>
                   <textarea value={form.generatedHtmlDescription || form.htmlDescription || ""} onChange={(e) => setForm({ ...form, generatedHtmlDescription: e.target.value, htmlDescription: e.target.value })} className="min-h-32 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 font-mono text-xs outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" />
-                  <button type="button" onClick={() => copyText("HTML description", form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form))} className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy HTML Description</button>
+                  <button type="button" onClick={() => copyListingText(form, "html", "HTML description", form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form))} className="mt-2 rounded-xl border border-orange-200 bg-orange-50 px-3 py-2 text-sm font-semibold text-orange-900 hover:bg-orange-100">Copy HTML Description</button>
                 </label>
                 <div className="lg:col-span-2">
                   <ChecklistGrid
@@ -4287,12 +4294,13 @@ export default function ResellerItApp() {
                         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Listing Studio</p>
                         <p className="mt-1 font-semibold text-neutral-950">{listingDraft.title}</p>
                         <p className="mt-2 whitespace-pre-wrap text-sm text-neutral-600">{listingDraft.condition}</p>
+                        {listingCopyBlockReason(item, "html") && <p role="alert" className="mt-2 text-sm font-semibold text-amber-800">{listingCopyBlockReason(item, "html")} Open the item editor to review.</p>}
                       </div>
                       <div className="flex flex-wrap gap-2">
                         <button type="button" onClick={() => copyText(itemListingLabels.title.toLowerCase(), listingDraft.title)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyTitle}</button>
-                        <button type="button" onClick={() => copyText(itemListingLabels.condition.toLowerCase(), listingDraft.condition)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyCondition}</button>
-                        <button type="button" onClick={() => copyText(itemListingLabels.description.toLowerCase(), listingDraft.description)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyDescription}</button>
-                        <button type="button" onClick={() => copyText("HTML description", listingDraft.htmlDescription)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyHtmlDescription}</button>
+                        <button type="button" onClick={() => copyListingText(item, "condition", itemListingLabels.condition.toLowerCase(), listingDraft.condition)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyCondition}</button>
+                        <button type="button" onClick={() => copyListingText(item, "plain", itemListingLabels.description.toLowerCase(), listingDraft.description)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyDescription}</button>
+                        <button type="button" onClick={() => copyListingText(item, "html", "HTML description", listingDraft.htmlDescription)} className="rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">{itemListingLabels.copyHtmlDescription}</button>
                       </div>
                     </div>
                     <div className="mt-4 grid gap-3 lg:grid-cols-2">
