@@ -872,8 +872,8 @@ export default function ResellerItApp() {
     setActiveWorkflowSection(workflowSection);
   }
 
-  function editItem(item) {
-    const openItem = () => openPersistedItemEditor(item);
+  function editItem(item, workflowSection = "item") {
+    const openItem = () => openPersistedItemEditor(item, workflowSection);
     if (editingId || itemFormOpen) requestItemEditorReplacement(openItem);
     else openItem();
   }
@@ -1995,7 +1995,7 @@ export default function ResellerItApp() {
 
         {(editingId || itemFormOpen) && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f120f]/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseItemEditor(); }}>
-            <div className="w-full max-w-6xl" onMouseDown={(event) => event.stopPropagation()}>
+            <div className={activeWorkflowSection === "listing" ? "w-full max-w-[1400px]" : "w-full max-w-6xl"} onMouseDown={(event) => event.stopPropagation()}>
         <form onSubmit={saveItem} className="premium-panel max-h-[calc(100vh-3rem)] overflow-y-auto rounded-3xl border border-[#eadfce] bg-[#fffaf0] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] md:p-4">
           <div className="mb-4 rounded-2xl border border-[#eadfce] bg-white/80 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -2015,7 +2015,7 @@ export default function ResellerItApp() {
 
           {(editingId || itemFormOpen) && (
             <div className="flex flex-col gap-4">
-              <div className="premium-card overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm">
+              <div className={activeWorkflowSection === "listing" ? "hidden" : "premium-card overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm"}>
                 <div className="flex h-1.5">
                   <div className="flex-1 bg-[#b7412e]" />
                   <div className="flex-1 bg-[#e06b2c]" />
@@ -2098,14 +2098,14 @@ export default function ResellerItApp() {
                 )}
               </div>}
 
-              <div className="order-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              <div className={activeWorkflowSection === "listing" ? "order-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" : "order-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"}>
                 {workflowSections.map(([key, label, Icon, description]) => (
                   <button key={key} type="button" onClick={() => setActiveWorkflowSection(key)} className={`group rounded-2xl border p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(41,37,36,0.1)] ${activeWorkflowSection === key ? "border-[#e06b2c]/60 bg-[#e06b2c]/20 ring-2 ring-[#e06b2c]/15" : "border-stone-200 bg-white hover:border-[#f0be45]/50 hover:bg-[#f0be45]/15"}`}>
-                    <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-amber-50 transition-colors duration-150 group-hover:bg-[#351c17]">
+                    <div className={activeWorkflowSection === "listing" ? "hidden" : "mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-amber-50 transition-colors duration-150 group-hover:bg-[#351c17]"}>
                       <Icon size={18} />
                     </div>
                     <p className="text-sm font-semibold text-stone-950">{label}</p>
-                    <p className="mt-1 text-xs leading-5 text-stone-500">{description}</p>
+                    {activeWorkflowSection !== "listing" && <p className="mt-1 text-xs leading-5 text-stone-500">{description}</p>}
                   </button>
                 ))}
               </div>
@@ -2114,11 +2114,11 @@ export default function ResellerItApp() {
                 <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Item control center</p>
-                    <h3 className="text-lg font-semibold text-stone-950">{workflowSections.find(([key]) => key === activeWorkflowSection)?.[1]}</h3>
+                    <h3 className="text-lg font-semibold text-stone-950">{activeWorkflowSection === "listing" ? "Listing Studio" : workflowSections.find(([key]) => key === activeWorkflowSection)?.[1]}</h3>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    {previousWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(previousWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Previous step</button>}
-                    {nextWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(nextWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Next step</button>}
+                    {activeWorkflowSection !== "listing" && previousWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(previousWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Previous step</button>}
+                    {activeWorkflowSection !== "listing" && nextWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(nextWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Next step</button>}
                     <button type="button" onClick={() => saveCurrentItem()} className="rounded-2xl bg-[#e06b2c] px-4 py-3 text-sm font-semibold text-[#24110e] shadow-[0_10px_24px_rgba(224,107,44,0.18)] hover:bg-[#f0be45]">Save Item</button>
                   </div>
                 </div>
@@ -2164,6 +2164,9 @@ export default function ResellerItApp() {
 
                 {activeWorkflowSection === "listing" && (
                   <EbayStudio
+                    key={editingId || "new-item"}
+                    classificationLabel={operationalClassificationLabel(itemClassification(form))}
+                    statusLabel={itemStatus(form)}
                     form={form}
                     setForm={setForm}
                     formListingLabels={formListingLabels}
@@ -2739,7 +2742,7 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
           {activeTab === "stock" && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
           {activeTab === "stock" && (showStockDetails || gptItemImportOpen) && (
             <InventoryTable
