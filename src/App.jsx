@@ -14,6 +14,8 @@ import { Input, Select } from "./components/shared/FormControls.jsx";
 import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
 import { createBackup, prepareBackupRestore } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
+import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
+import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
 import { auditCanonicalFieldConflicts } from "./canonicalFieldAudit.js";
 import { buildPurchaseFinanceDiagnostics } from "./financeDiagnostics.js";
 import { createExpenseEvidenceRecord, expenseTotal, filterExpenses, updateExpenseEvidenceRecord } from "./expenseManager.js";
@@ -233,7 +235,7 @@ const stockSectionDetails = {
 };
 const financeSectionDetails = {
   taxRecords: ["Financial Data Issues", "Review missing documents, unreconciled purchases, sales gaps, and expense record issues."],
-  reconciliation: ["eBay Import & Review", "Import and review eBay reports. Automatic matching and reconciliation are not yet implemented."],
+  reconciliation: ["eBay Import & Review", "Legacy CSV mapping (native German reports use the section above)."],
   yearEnd: ["Year-End & EÜR Estimate", "Year-end preparation estimate for later reporting work."],
 };
 
@@ -1230,6 +1232,7 @@ export default function ResellerItApp() {
 
     try {
       const text = await file.text();
+      if ((text.includes("Verkaufsprotokollnummer") && text.includes("Verkauft für")) || (text.includes("Datum der Transaktionserstellung") && text.includes("Transaktionsbetrag (inkl. Kosten)"))) { setCsvPreview(null); setCsvError("German eBay report detected. Use the native orders + payment importer above."); return; }
       const parsed = parseEbayCsv(text);
       if (!parsed.columns.length) {
         setCsvPreview(null);
@@ -1266,6 +1269,7 @@ export default function ResellerItApp() {
 
   function deleteCsvBatch(id) {
     if (!window.confirm("Delete this eBay import batch? Inventory and sales items will not be changed.")) return;
+    if (ebayImportBatches.some(batch => batch.id === id && batch.nativeKind === NATIVE_EBAY_KIND)) return;
     const nextRecords = normalizedEbayRecords.filter((record) => record.batchId !== id);
     if (!persistAll(items, expenses, purchaseRecords, evidenceRecords, eigenbelege, purchaseTransactions, purchaseAllocations, nextRecords, ebayMappingProfiles, ebayImportBatches.filter((batch) => batch.id !== id))) return;
     if (activeEbayBatchId === id) setActiveEbayBatchId("");
@@ -1753,7 +1757,7 @@ export default function ResellerItApp() {
 
   const purchaseCostIssues = purchaseFinanceDiagnostics.costAlignment.filter((entry) => entry.status !== "Aligned");
   const salesIssueCount = new Set(Object.values(salesDataGapQueues).flat()).size;
-  const activeEbayRecords = normalizedEbayRecords.filter((record) => record.batchId === activeEbayBatchId);
+  const activeEbayRecords = normalizedEbayRecords.filter((record) => record.batchId === activeEbayBatchId && record.nativeKind!==NATIVE_EBAY_KIND);
   const duplicateMappedColumns = Object.values(ebayColumnMappings).filter(Boolean).filter((column, index, values) => values.indexOf(column) !== index);
 
   const filteredExpenses = useMemo(() => filterExpenses(expenses, {
@@ -3291,7 +3295,8 @@ export default function ResellerItApp() {
               <div className="flex justify-end">
                 <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
               </div>
-              <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle={financeSectionDetails.reconciliation[1]} meta={`${ebayImportBatches.length} imported batches`} />
+              <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle="Import and reconcile eBay orders, payments, fees and shipping labels." meta={`${ebayImportBatches.length} imported batches`} />
+              <NativeEbayImport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onStage={({batch,records}) => persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,[...records,...normalizedEbayRecords],ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={selections => { const result=approveNativeOrders({records:normalizedEbayRecords,items,selections}); return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles); }} />
 
               <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
                 <div className="mb-4 grid gap-3 sm:grid-cols-3">
@@ -3301,12 +3306,12 @@ export default function ResellerItApp() {
                 </div>
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div>
-                    <h2 className="text-lg font-semibold text-neutral-950">eBay Import & Review</h2>
-                    <p className="mt-1 max-w-3xl text-sm text-neutral-600">Import and review eBay reports. Automatic matching and reconciliation are not yet implemented.</p>
+                    <h2 className="text-lg font-semibold text-neutral-950">Legacy CSV import</h2>
+                    <p className="mt-1 max-w-3xl text-sm text-neutral-600">Optional manual column mapping for older CSV formats. For current German eBay orders and payment reports, use the native importer above.</p>
                   </div>
                   <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
                     <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Stored batches</p>
-                    <p className="mt-1 text-2xl font-semibold text-neutral-950">{ebayImportBatches.length}</p>
+                    <p className="mt-1 text-2xl font-semibold text-neutral-950">{ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).length}</p>
                   </div>
                 </div>
 
@@ -3375,10 +3380,10 @@ export default function ResellerItApp() {
               )}
 
               <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-semibold text-neutral-950">Saved eBay report batches</h2>
+                <h2 className="text-lg font-semibold text-neutral-950">Saved legacy CSV batches</h2>
                 <div className="mt-4 grid gap-3">
-                  {ebayImportBatches.length === 0 && <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">No imported eBay CSV batches yet.</p>}
-                  {ebayImportBatches.map((batch) => {
+                  {ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).length === 0 && <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">No imported legacy CSV batches yet.</p>}
+                  {ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).map((batch) => {
                     const records = normalizedEbayRecords.filter((record) => record.batchId === batch.id);
                     const counts = { mapped: records.filter((record) => record.mappingStatus === "mapped").length, review: records.filter((record) => record.mappingStatus === "needs_review").length, confirmed: records.filter((record) => record.matchStatus === "confirmed").length, duplicates: records.filter((record) => record.duplicateStatus !== "unique").length, ignored: records.filter((record) => record.matchStatus === "ignored").length, readyToPost: records.filter((record) => isEbaySalePostingEligible(record, items.find((item) => item.id === record.matchedItemId)) && record.posting?.sale?.status === "not_posted").length, posted: records.filter((record) => ["posted", "partially_posted"].includes(record.posting?.sale?.status)).length, postingConflicts: records.filter((record) => record.posting?.sale?.status === "posting_conflict").length, costsReady: records.filter((record) => isEbayCostPostingEligible(record, items.find((item) => item.id === record.matchedItemId)) && record.posting?.costs?.status === "not_posted").length, costsPosted: records.filter((record) => ["posted", "partially_posted"].includes(record.posting?.costs?.status)).length, costConflicts: records.filter((record) => record.posting?.costs?.status === "posting_conflict").length };
                     return (
