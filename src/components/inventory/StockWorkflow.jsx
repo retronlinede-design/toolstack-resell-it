@@ -1,7 +1,7 @@
 import {useState} from "react";
 import {workflowFields,workflowQueues,readWorkflow,workflowReviewReasons,filterWorkflowQueue,normalizedWorkflowPatch} from "../../stockWorkflow.js";
-export function StockWorkflow({items,onSave,onOpenItem}) {
-  const [open,setOpen]=useState(false),[queue,setQueue]=useState("review"),[search,setSearch]=useState(""),[selected,setSelected]=useState(null),[draft,setDraft]=useState(null);
+export function StockWorkflow({items,onSave,onOpenItem,defaultOpen=false}) {
+  const [open,setOpen]=useState(defaultOpen),[queue,setQueue]=useState("review"),[search,setSearch]=useState(""),[selected,setSelected]=useState(null),[draft,setDraft]=useState(null);
   const records=filterWorkflowQueue(items,queue).filter(x=>String(x.name||"").toLowerCase().includes(search.toLowerCase()));
   const current=items.find(x=>x.id===selected);
   const start=item=>{setSelected(item.id);setDraft({...item.stockWorkflow});};

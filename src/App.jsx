@@ -14,6 +14,7 @@ import { Input, Select } from "./components/shared/FormControls.jsx";
 import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
 import { createBackup, prepareBackupRestore } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
+import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
 import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
 import { auditCanonicalFieldConflicts } from "./canonicalFieldAudit.js";
@@ -510,6 +511,8 @@ export default function ResellerItApp() {
   const [activeToolInfoModal, setActiveToolInfoModal] = useState(null);
   const [activeFinancePanel, setActiveFinancePanel] = useState(null);
   const [activeSalesPanel, setActiveSalesPanel] = useState(null);
+  const [showStockDetails, setShowStockDetails] = useState(false);
+  const [showSalesDetails, setShowSalesDetails] = useState(false);
   const [salesEditItemId, setSalesEditItemId] = useState(null);
   const [stockSection, setStockSection] = useState("needsAttention");
   const [financeSection, setFinanceSection] = useState("thisMonth");
@@ -993,6 +996,7 @@ export default function ResellerItApp() {
   function openStockQueue(section, issueFilter = "All items", status = "All statuses") {
     setActiveTab("stock");
     setStockSection(section);
+    setShowStockDetails(section !== "all" || issueFilter !== "All items" || status !== "All statuses");
     setInventorySearch("");
     setInventoryIssueFilter(issueFilter);
     setInventoryStatus(status);
@@ -1003,6 +1007,7 @@ export default function ResellerItApp() {
 
   function openSalesQueue(panel = null) {
     const panelKey = typeof panel === "string" ? panel : null;
+    setShowSalesDetails(Boolean(panelKey));
     setActiveTab("sales");
     setSalesEditItemId(null);
     setActiveSalesPanel({
@@ -1015,6 +1020,7 @@ export default function ResellerItApp() {
 
   function openGptItemImport() {
     setActiveTab("stock");
+    setShowStockDetails(true);
     setGptItemImportOpen(true);
   }
 
@@ -1885,8 +1891,8 @@ export default function ResellerItApp() {
           {toastMessage}
         </div>
       )}
-      <div className="mx-auto grid max-w-[1680px] gap-4 lg:grid-cols-[272px_minmax(0,1fr)]">
-        <aside className="overflow-hidden rounded-[2rem] border border-[#5a3028] bg-[#351c17] shadow-[0_20px_60px_rgba(0,0,0,0.28)] lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-auto">
+      <div className="mx-auto grid max-w-[1680px] gap-4 lg:grid-cols-[246px_minmax(0,1fr)]">
+        <aside className="rw-app-sidebar overflow-hidden rounded-[2rem] border border-[#5a3028] bg-[#351c17] shadow-[0_20px_60px_rgba(0,0,0,0.28)] lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-auto">
           <div className="flex h-3">
             <div className="flex-1 bg-[#b7412e]" />
             <div className="flex-1 bg-[#e06b2c]" />
@@ -1894,12 +1900,12 @@ export default function ResellerItApp() {
             <div className="flex-1 bg-[#1f9d99]" />
           </div>
           <div className="space-y-4 p-4 md:p-5 lg:p-4">
-          <div className="space-y-3.5">
+          <div className="rw-sidebar-inner space-y-3.5">
             <div>
               <div className="bg-transparent px-1 pt-1 lg:px-0">
-                <img src={resellItLogo} alt="Resell-It" className="mx-auto h-auto w-full max-w-[14rem] object-contain" />
+                <img src={resellItLogo} alt="Resell-It" className="mx-auto rw-brand-logo" />
               </div>
-              <p className="-mt-2 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-[#f0be45] sm:text-xs">THE COMPLETE RESELLER SYSTEM.</p>
+              <p className="rw-brand-tagline text-center font-semibold uppercase text-[#f0be45]">THE COMPLETE RESELLER SYSTEM.</p>
             </div>
             <nav className="space-y-1.5">
               <button type="button" aria-current={activeTab === "dashboard" ? "page" : undefined} onClick={() => setActiveTab("dashboard")} className={`w-full overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === "dashboard" ? "border-[#f0be45]/60 bg-white/8 shadow-[0_8px_22px_rgba(240,190,69,0.12)]" : "border-[#5a3028] bg-[#45251f] hover:border-[#f0be45]/35 hover:bg-white/7"}`}>
@@ -1916,7 +1922,7 @@ export default function ResellerItApp() {
               </button>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
                 {modules.map(([key, label, stripeClass, accentClass, activeTextClass, activeBgClass, hoverClass]) => (
-                <button key={key} type="button" aria-current={activeTab === key ? "page" : undefined} onClick={() => { if (key === "stock") openStockQueue("all"); else setActiveTab(key); if (key === "finance") setActiveFinancePanel(null); if (key === "sales") setActiveSalesPanel(null); if (key === "tools") { setActiveToolPanel(null); setActiveToolInfoModal(null); } }} className={`overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === key ? `${activeBgClass} ${activeTextClass} shadow-[0_8px_18px_rgba(0,0,0,0.16)]` : `border-[#5a3028] bg-[#45251f] text-[#f3e6d6] ${hoverClass}`}`}>
+                <button key={key} type="button" aria-current={activeTab === key ? "page" : undefined} onClick={() => { if (key === "stock") openStockQueue("all"); else setActiveTab(key); if (key === "finance") setActiveFinancePanel(null); if (key === "sales") { setActiveSalesPanel(null); setShowSalesDetails(false); setSalesEditItemId(null); } if (key === "tools") { setActiveToolPanel(null); setActiveToolInfoModal(null); } }} className={`overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === key ? `${activeBgClass} ${activeTextClass} shadow-[0_8px_18px_rgba(0,0,0,0.16)]` : `border-[#5a3028] bg-[#45251f] text-[#f3e6d6] ${hoverClass}`}`}>
                     <div className={`h-1.5 ${stripeClass}`} />
                     <div className="px-3 py-2.5 lg:px-2.5 lg:py-2.5">
                       <p className={`text-[11px] font-semibold uppercase tracking-wide ${activeTab === key ? activeTextClass : accentClass}`}>Section</p>
@@ -1954,7 +1960,7 @@ export default function ResellerItApp() {
         </aside>
 
         <main className="min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
-          <div className="premium-panel overflow-hidden rounded-3xl border border-[#eadfce] bg-[#fffaf0] shadow-sm">
+          <div className={`premium-panel overflow-hidden rounded-3xl border border-[#eadfce] bg-[#fffaf0] shadow-sm ${["stock","sales"].includes(activeTab)?"hidden":""}`}>
             {activeTab === "dashboard" ? (
               <div className="flex h-2">
                 <div className="flex-1 bg-[#b7412e]" />
@@ -2726,15 +2732,15 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && <StockWorkflow items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
-          {activeTab === "stock" && (
+          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
+          {activeTab === "stock" && (showStockDetails || gptItemImportOpen) && (
             <InventoryTable
               items={items}
               stockTimelineItems={stockTimelineItems}
               stockTimelineGroups={stockTimelineGroups}
               stockDashboard={stockDashboard}
               stockQuickFilterCounts={stockQuickFilterCounts}
-              stockTimelineTotals={stockTimelineTotals}
               stockTimelineTotals={stockTimelineTotals}
               stockTableWidth={stockTableWidth}
               visibleStockColumnKeys={visibleStockColumnKeys}
@@ -3300,7 +3306,7 @@ export default function ResellerItApp() {
 
               <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
                 <div className="mb-4 grid gap-3 sm:grid-cols-3">
-                  <StatCard icon={Download} label="Unresolved imported records" value={ebayImportBatches.reduce((sum, batch) => sum + batch.rows.length, 0)} sub="CSV rows saved for matching" accentClass="bg-[#f0be45]" />
+                  <StatCard icon={Download} label="Unresolved imported records" value={normalizedEbayRecords.filter(record => record.nativeKind === NATIVE_EBAY_KIND ? !record.nativePosted : record.matchStatus !== "confirmed" && record.matchStatus !== "ignored").length} sub="Records not yet reconciled" accentClass="bg-[#f0be45]" />
                   <StatCard icon={Euro} label="Imported Fee Review" value={money(monthlyClosing.platformFeeTotal)} sub="Item-derived fees for comparison" accentClass="bg-[#f0be45]" />
                   <StatCard icon={FileText} label="Estimated Proceeds After Fees & Shipping" value={money(monthlyClosing.estimatedProceedsAfterFeesShipping)} sub="Estimate only; not reconciled to actual eBay payouts" accentClass="bg-[#f0be45]" />
                 </div>
@@ -3487,7 +3493,8 @@ export default function ResellerItApp() {
             </div>
           )}
 
-          {activeTab === "sales" && (
+          {activeTab === "sales" && <WorkflowWorkspace key="sales-workspace" mode="sales" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOther={() => openStockQueue("all")} onImport={() => openFinanceQueue("reconciliation")} onAdvanced={() => { if(showSalesDetails || activeSalesPanel){setShowSalesDetails(false);setActiveSalesPanel(null);setSalesEditItemId(null);}else setShowSalesDetails(true); }} advancedOpen={Boolean(showSalesDetails || activeSalesPanel)} />}
+          {activeTab === "sales" && (showSalesDetails || activeSalesPanel || salesEditItemId) && (
             <div className="grid gap-4">
               <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard icon={ShoppingCart} label="Sold" value={salesWorkflow.counts.Sold || 0} accentClass="bg-[#e06b2c]" />
