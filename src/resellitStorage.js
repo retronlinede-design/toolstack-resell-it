@@ -1,4 +1,5 @@
 import { normalizeRootAppData } from "./resellitSchema.js";
+import { readStoredBatches, validateStoredCollections } from "./backupFoundation.js";
 
 export const STORAGE_KEY = "toolstack.resellit.v1";
 export const OLD_STORAGE_KEY = "toolstack.resellerit.v1";
@@ -34,18 +35,22 @@ export function loadInitialAppData(storage) {
     return { ...emptyResult, warning: STORAGE_LOAD_WARNING };
   }
 
-  if (raw === null) return emptyResult;
+  if (raw === null) {
+    try { return {data:{...emptyResult.data,ebayImportBatches:readStoredBatches(storage,{})},warning:""}; } catch { return {...emptyResult,warning:STORAGE_LOAD_WARNING}; }
+  }
 
   try {
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new TypeError("Invalid ResellIt storage payload");
-    const data = normalizeRootAppData(parsed);
+    validateStoredCollections(parsed);
+    const data = {...normalizeRootAppData(parsed),ebayImportBatches:readStoredBatches(storage,parsed)};
 
     if (shouldMigrateOldData) {
       try {
         storage.setItem(STORAGE_KEY, JSON.stringify({
           ...parsed,
           version: data.version,
+          ebayImportBatches: data.ebayImportBatches,
           items: data.items,
           expenses: data.expenses,
           purchaseRecords: data.purchaseRecords,

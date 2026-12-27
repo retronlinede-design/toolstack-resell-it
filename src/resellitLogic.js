@@ -142,6 +142,7 @@ export function duplicateItemForDraft(item, id) {
     id,
     name: `${item.name} copy`,
     status: "Draft",
+    stockWorkflow: undefined,
     saleDate: "",
     salePrice: "",
     finalSalePrice: "",
