@@ -667,7 +667,7 @@ test("purchase details readiness is derived without proof or compliance enforcem
   assert.deepEqual(purchaseDetailsReadiness({ purchaseDate: "", purchasePrice: "", sourceName: "", sourceType: "" }).missingFields, ["Purchase Date", "Purchase Price", "Source / Seller"]);
 });
 
-test("Stock Control GPT item creation entry point persists once and opens Purchase", () => {
+test("Stock Control GPT item creation opens reviewed intake before persistence", () => {
   const appSource = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   const tableSource = readFileSync(new URL("../src/components/inventory/InventoryTable.jsx", import.meta.url), "utf8");
   const importSource = readFileSync(new URL("../src/components/inventory/GptItemImport.jsx", import.meta.url), "utf8");
@@ -688,9 +688,9 @@ test("Stock Control GPT item creation entry point persists once and opens Purcha
   assert.match(importSource, /commitGuard\.current/);
   assert.match(importSource, /disabled=\{committing\}/);
   assert.match(appSource, /function createGptImportedItem\(proposedItem\)/);
-  assert.match(appSource, /normalizeItem\(\{ \.\.\.proposedItem, id: crypto\.randomUUID\(\), status: "Draft" \}\)/);
-  assert.match(appSource, /persist\(\[createdItem, \.\.\.items\]\)/);
-  assert.match(appSource, /openPersistedItemEditor\(createdItem, "purchase"\)/);
-  assert.match(appSource, /GPT item created\. Complete purchase details and review the listing before saving\/finalizing\./);
+  const creation = appSource.slice(appSource.indexOf("function createGptImportedItem("), appSource.indexOf("function closeItemEditorUnconditionally("));
+  assert.match(creation, /establishNewItemEditor\(proposedItem\)/);
+  assert.doesNotMatch(creation, /persist\(/);
+  assert.match(appSource, /GPT details reviewed\. Complete Stock Intake before saving\./);
   assert.match(tableSource, /Needs Purchase Details/);
 });

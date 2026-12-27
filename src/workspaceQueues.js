@@ -64,5 +64,5 @@ export function salesQueue(rows,key) {
 }
 export function filterWorkspaceRows(rows,search="",sort="recent") {
  const q=String(search).trim().toLowerCase();
- return rows.filter(r=>[r.name,r.status,r.legacyStatus,r.date,r.reportId,r.item?.name,r.priority,r.payment,r.fulfilment].some(v=>typeof v==="string"&&v.toLowerCase().includes(q))).sort((a,b)=>sort==="alpha"?a.name.localeCompare(b.name):sort==="price"?(b.price??-Infinity)-(a.price??-Infinity)||a.name.localeCompare(b.name):b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
+ return rows.filter(r=>[r.name,r.status,r.legacyStatus,r.date,r.reportId,r.item?.name,r.item?.stockLocation,r.item?.brand,r.item?.model,r.item?.researchSerial,r.priority,r.payment,r.fulfilment].some(v=>typeof v==="string"&&v.toLowerCase().includes(q))).sort((a,b)=>sort==="alpha"?a.name.localeCompare(b.name):sort==="price"?(b.price??-Infinity)-(a.price??-Infinity)||a.name.localeCompare(b.name):b.date.localeCompare(a.date)||a.name.localeCompare(b.name));
 }

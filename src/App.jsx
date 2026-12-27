@@ -4,6 +4,8 @@ import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
 import { EbayStudio } from "./components/item-editor/EbayStudio.jsx";
+import { StockIntake } from "./components/item-editor/StockIntake.jsx";
+import { newStockIntake, prepareStockIntake, parseIntakeMoney, validIntakeDate } from "./stockIntake.js";
 import { IncludedAccessoriesEditor } from "./components/item-editor/IncludedAccessoriesEditor.jsx";
 import { includedAccessoryNames } from "./includedAccessories.js";
 import { PurchaseInvoiceManager } from "./components/purchases/PurchaseInvoiceManager.jsx";
@@ -51,7 +53,6 @@ import {
 } from "./ebayListingTemplate.js";
 import {
   actualShippingValue,
-  duplicateItemForDraft,
   ebayBaseFee,
   finalSaleValue,
   hasListingDraft,
@@ -286,6 +287,7 @@ function timelineGroupLabel(date, grouping) {
 }
 
 function quickProofStatus(item) {
+  if (item.proofStoredExternally === "Yes") return "External proof recorded";
   if (externallyStoredProof(item) || item.hasReceipt === "Yes") return "Proof available";
   if ((item.proofType || item.receiptType) === "Eigenbeleg" || item.receiptType === "Eigenbeleg needed") return "Eigenbeleg needed";
   return "Missing proof";
@@ -496,6 +498,8 @@ export default function ResellerItApp() {
   const [ebayCostPostingReviewState, setEbayCostPostingReviewState] = useState(null);
   const [csvError, setCsvError] = useState("");
   const [form, setForm] = useState(emptyItem);
+  const [itemSaveErrors, setItemSaveErrors] = useState([]);
+  const [stockIntakeFocus,setStockIntakeFocus] = useState(null);
   const [draftEigenbelegForm, setDraftEigenbelegForm] = useState({
     id: "",
     reasonNoReceipt: "",
@@ -559,7 +563,7 @@ export default function ResellerItApp() {
   const [toastMessage, setToastMessage] = useState("");
   const [searchQueryManuallyEdited, setSearchQueryManuallyEdited] = useState(false);
   const [quickAddItem, setQuickAddItem] = useState({
-    purchaseDate: CURRENT_DATE,
+    purchaseDate: "",
     name: "",
     sourceName: "",
     purchasePrice: "",
@@ -750,6 +754,7 @@ export default function ResellerItApp() {
   function generateDraftEigenbeleg(itemId) {
     const item = items.find((entry) => entry.id === itemId);
     if (!item) return;
+    if (item.stockIntakeVersion && (!item.purchaseDate || String(item.purchasePrice??"").trim()==="")) {setToastMessage("Record the actual acquisition date and cost before creating a self-receipt.");return;}
     const draft = {
       ...createDraftEigenbelegForItem(item, purchaseRecords, evidenceRecords),
       id: crypto.randomUUID(),
@@ -771,6 +776,7 @@ export default function ResellerItApp() {
     const item = items.find((entry) => entry.id === itemId);
     const existingDraft = eigenbelege.find((entry) => entry.itemId === itemId && ["draft", "Draft"].includes(entry.status));
     if (!item || !existingDraft) return;
+    if (item.stockIntakeVersion && (!item.purchaseDate || String(item.purchasePrice??"").trim()==="")) {setToastMessage("Record the actual acquisition date and cost before creating a self-receipt.");return;}
     const draft = {
       ...createDraftEigenbelegForItem(item, purchaseRecords, evidenceRecords),
       id: existingDraft.id,
@@ -807,11 +813,24 @@ export default function ResellerItApp() {
   }
 
   function saveCurrentItem() {
-    if (!form.name.trim()) return;
+    const errors = [];
+    if (!form.name.trim()) errors.push("Enter an item name.");
+    const amount = parseIntakeMoney(form.purchasePrice);
+    const proofAmount = parseIntakeMoney(form.proofAmount);
+    if (!amount.ok && form.purchasePrice !== itemEditorBaseline?.purchasePrice) errors.push("Purchase cost must be blank or a non-negative EUR amount, e.g. 12,50.");
+    if (!proofAmount.ok && form.proofAmount !== itemEditorBaseline?.proofAmount) errors.push("Proof amount must be blank or a valid non-negative EUR amount.");
+    if (!validIntakeDate(form.purchaseDate) && form.purchaseDate !== itemEditorBaseline?.purchaseDate) errors.push("Enter a real acquisition date no later than today.");
+    const proofChanged = ["hasReceipt","proofStoredExternally","proofType","proofFileName","proofFolderLocation"].some(key => form[key] !== itemEditorBaseline?.[key]);
+    if ((proofChanged || form.stockIntakeVersion) && (form.hasReceipt==="Yes" || form.proofStoredExternally==="Yes") && !String(form.proofFileName||"").trim() && !String(form.proofFolderLocation||"").trim() && !form.proofImageDataUrl) errors.push("Record where proof can be found before marking it available.");
+    setItemSaveErrors(errors);
+    if (errors.length) return;
     const cleanLanguage = normalizeListingLanguageValue(form);
     const clean = {
       ...form,
       name: form.name.trim(),
+      purchasePrice: form.purchasePrice !== itemEditorBaseline?.purchasePrice && amount.ok ? amount.value : form.purchasePrice,
+      proofAmount: form.proofAmount !== itemEditorBaseline?.proofAmount && proofAmount.ok ? proofAmount.value : form.proofAmount,
+      ...(form.stockWorkflow && form.status !== itemEditorBaseline?.status && ["Draft","Listed"].includes(form.status) ? {stockWorkflow:{...form.stockWorkflow,listing:form.status==="Listed"?"listed":"draft"}} : {}),
       classification: form.classification || DEFAULT_CLASSIFICATION,
       ebayFeeMode: form.ebayFeeMode || DEFAULT_EBAY_FEE_MODE,
       language: cleanLanguage,
@@ -832,6 +851,7 @@ export default function ResellerItApp() {
         ? new Date().toISOString()
         : form.priceResearchUpdatedAt,
     };
+    if (clean.stockWorkflow?.listing === "unlisted" && clean.status === "Draft" && hasListingDraft(clean)) clean.stockWorkflow={...clean.stockWorkflow,listing:"draft"};
     const next = editingId
       ? items.map((item) => (item.id === editingId ? { ...item, ...clean } : item))
       : [{ id: crypto.randomUUID(), ...clean }, ...items];
@@ -848,15 +868,16 @@ export default function ResellerItApp() {
     if (value === "Proof available") {
       setForm({ ...form, hasReceipt: "Yes", receiptType: "Shop receipt", proofType: "Shop receipt" });
     } else if (value === "External proof recorded") {
-      setForm({ ...form, hasReceipt: "Yes", proofStoredExternally: "Yes", receiptType: form.receiptType || "Shop receipt", proofType: form.proofType || "Shop receipt" });
+      setForm({ ...form, hasReceipt: "Yes", proofStoredExternally: "Yes", receiptType: "Shop receipt", proofType: form.proofType && form.proofType !== "Eigenbeleg" ? form.proofType : "Shop receipt" });
     } else if (value === "Eigenbeleg needed") {
-      setForm({ ...form, hasReceipt: "No", receiptType: "Eigenbeleg needed", proofType: "Eigenbeleg" });
+      setForm({ ...form, hasReceipt: "No", receiptType: "Eigenbeleg needed", proofType: "Eigenbeleg", proofStoredExternally:"No" });
     } else {
       setForm({ ...form, hasReceipt: "No", receiptType: "", proofType: "", proofStoredExternally: "No" });
     }
   }
 
   function openPersistedItemEditor(item, workflowSection = "item") {
+    setItemSaveErrors([]);
     const normalized = normalizeItem(item);
     const title = normalized.ebayTitle || normalized.listingTitle || "";
     const openedForm = { ...normalized, researchQuery: normalized.researchQuery || title };
@@ -878,20 +899,11 @@ export default function ResellerItApp() {
     else openItem();
   }
 
-  function establishNewItemEditor() {
-    const openedForm = {
-      ...emptyItem,
-      purchaseDate: CURRENT_DATE,
-      status: "Draft",
-      classification: "Private Sale / Personal Collection",
-      carrier: "DHL",
-      language: "de",
-      listingLanguage: "German",
-      hasReceipt: "No",
-      proofStoredExternally: "No",
-    };
+  function establishNewItemEditor(prefill = {}) {
+    const openedForm = newStockIntake(prefill);
+    setItemSaveErrors([]);
     setForm(openedForm);
-    setItemEditorBaseline(createItemEditorBaseline(openedForm));
+    setItemEditorBaseline(createItemEditorBaseline(Object.keys(prefill).length ? newStockIntake() : openedForm));
     setDraftEigenbelegBaseline(null);
     setDraftEigenbelegForm({ id: "", reasonNoReceipt: "", sellerDescription: "", acquisitionDescription: "" });
     setEditingId(null);
@@ -901,60 +913,48 @@ export default function ResellerItApp() {
     setActiveWorkflowSection("item");
   }
 
+  function saveStockIntake({confirmedToken,openListing}) {
+    const result = prepareStockIntake(form,{items,confirmedToken,id:crypto.randomUUID(),openListing});
+    if (result.errors.length || !result.item) { setItemSaveErrors(result.errors); return false; }
+    const createdItem = normalizeItem(result.item);
+    if (!persist([createdItem,...items])) return false;
+    closeItemEditorUnconditionally();
+    setActiveTab("stock");
+    setStockIntakeFocus({id:createdItem.id,queue:createdItem.status==="personal_collection"?"collection":openListing?"draft":"unlisted"});
+    setQuickAddItem({purchaseDate:"",name:"",sourceName:"",purchasePrice:"",classification:DEFAULT_CLASSIFICATION});
+    setToastMessage("Stock item saved.");
+    if (openListing && createdItem.status !== "personal_collection") openPersistedItemEditor(createdItem,"listing");
+    return true;
+  }
+
   function openNewItemEditor() {
     if (editingId || itemFormOpen) requestItemEditorReplacement(establishNewItemEditor);
     else establishNewItemEditor();
   }
 
-  function createQuickLedgerItem({ openEditor = false } = {}) {
-    if (!quickAddItem.name.trim()) return;
-    const newItem = {
-      ...emptyItem,
-      id: crypto.randomUUID(),
-      purchaseDate: quickAddItem.purchaseDate || CURRENT_DATE,
-      name: quickAddItem.name.trim(),
-      sourceName: quickAddItem.sourceName.trim(),
-      purchasePrice: quickAddItem.purchasePrice,
-      classification: quickAddItem.classification || "Business Stock / Resale Inventory",
-      status: "Draft",
-      hasReceipt: "No",
-      receiptType: "",
-      proofType: "",
-      proofStoredExternally: "No",
-      listingTitle: "",
-      ebayTitle: "",
-      ebay: {
-        conditionText: "",
-      },
-      conditionText: "",
-      descriptionText: "",
-      htmlDescription: "",
-      generatedPlainDescription: "",
-      generatedHtmlDescription: "",
+  function createQuickLedgerItem() {
+    const seed={name:quickAddItem.name,sourceName:quickAddItem.sourceName,purchasePrice:quickAddItem.purchasePrice,purchaseDate:quickAddItem.purchaseDate};
+    const open=()=> {
+      establishNewItemEditor(seed);
+      const ready={...newStockIntake(seed),purchasePrice:seed.purchasePrice,purchaseDate:seed.purchaseDate,sourceName:seed.sourceName};
+      setForm(ready);
+      setItemEditorBaseline(createItemEditorBaseline(newStockIntake()));
     };
-    if (!persist([newItem, ...items])) return;
-    setQuickAddItem({
-      purchaseDate: CURRENT_DATE,
-      name: "",
-      sourceName: "",
-      purchasePrice: "",
-      classification: newItem.classification,
-    });
-    if (openEditor) openPersistedItemEditor(newItem);
+    if (editingId || itemFormOpen) requestItemEditorReplacement(open);
+    else open();
   }
-
   function createGptImportedItem(proposedItem) {
-    const createdItem = normalizeItem({ ...proposedItem, id: crypto.randomUUID(), status: "Draft" });
-    if (!persist([createdItem, ...items])) return false;
-    openPersistedItemEditor(createdItem, "purchase");
+    const open=()=>establishNewItemEditor(proposedItem);
+    if (editingId || itemFormOpen) requestItemEditorReplacement(open);
+    else open();
     setActiveTab("stock");
-    setToastMessage("GPT item created. Complete purchase details and review the listing before saving/finalizing.");
+    setToastMessage("GPT details reviewed. Complete Stock Intake before saving.");
     return true;
   }
-
   function closeItemEditorUnconditionally() {
     setEditingId(null);
     setForm(emptyItem);
+    setItemSaveErrors([]);
     setItemEditorBaseline(null);
     setDraftEigenbelegBaseline(null);
     setDraftEigenbelegForm({ id: "", reasonNoReceipt: "", sellerDescription: "", acquisitionDescription: "" });
@@ -1157,8 +1157,10 @@ export default function ResellerItApp() {
   }
 
   function duplicateItem(item) {
-    const copy = duplicateItemForDraft(item, crypto.randomUUID());
-    persist([copy, ...items]);
+    const seed={name:item.name,brand:item.brand,model:item.model,category:item.category};
+    const open=()=>establishNewItemEditor(seed);
+    if (editingId || itemFormOpen) requestItemEditorReplacement(open);
+    else open();
   }
 
   function exportJson() {
@@ -1794,6 +1796,7 @@ export default function ResellerItApp() {
   const eigenbelegText = (item) => `Eigenbeleg / Self-Receipt\n\nDate: ${item.proofDate || item.purchaseDate}\nItem: ${item.name}\nClassification: ${itemClassification(item)}\nSource: ${item.sourceType} - ${item.sourceName || "private seller"}\nLocation: ${item.sourceLocation}\nPurchase price / proof amount: ${money(item.proofAmount || item.purchasePrice)}\nPayment method: ${item.paymentMethod}\nReason no invoice: ${item.noReceiptReason || "Private second-hand / flea-market purchase; no formal receipt available."}\nProof notes: ${item.proofNotes || item.notes || "-"}\n\nSigned: ______________________`;
 
   async function copyEigenbeleg(item) {
+    if (item.stockIntakeVersion && (!item.purchaseDate || String(item.purchasePrice??"").trim()==="")) {setToastMessage("Self-receipt not ready: actual acquisition date and cost are unknown.");return;}
     try {
       await navigator.clipboard.writeText(eigenbelegText(item));
     } catch {
@@ -1993,7 +1996,12 @@ export default function ResellerItApp() {
             </div>
           )}
 
-        {(editingId || itemFormOpen) && (
+        {itemFormOpen && !editingId && (
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-[#1f120f]/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={event=>{if(event.target===event.currentTarget)requestCloseItemEditor();}}>
+            <StockIntake form={form} setForm={setForm} items={items} onSave={saveStockIntake} onClose={requestCloseItemEditor} onOpenExisting={item=>editItem(item)}/>
+          </div>
+        )}
+        {editingId && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f120f]/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseItemEditor(); }}>
             <div className={activeWorkflowSection === "listing" ? "w-full max-w-[1400px]" : "w-full max-w-6xl"} onMouseDown={(event) => event.stopPropagation()}>
         <form onSubmit={saveItem} className="premium-panel max-h-[calc(100vh-3rem)] overflow-y-auto rounded-3xl border border-[#eadfce] bg-[#fffaf0] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] md:p-4">
@@ -2024,7 +2032,7 @@ export default function ResellerItApp() {
                 </div>
                 <div className="p-4">
                   <div className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-3">
-                      <div className="rounded-xl bg-stone-50 p-2"><p className="text-xs text-stone-500">Purchase</p><p className="font-semibold">{money(form.purchasePrice)}</p></div>
+                      <div className="rounded-xl bg-stone-50 p-2"><p className="text-xs text-stone-500">Purchase</p><p className="font-semibold">{String(form.purchasePrice??"").trim()===""?"Unknown":parseIntakeMoney(form.purchasePrice).ok?money(parseIntakeMoney(form.purchasePrice).value):"Invalid amount"}</p></div>
                       <div className="rounded-xl bg-stone-50 p-2"><p className="text-xs text-stone-500">Proof</p><p className="font-semibold">{needsProofRecord(form) ? "Missing" : quickProofStatus(form)}</p></div>
                       <div className="rounded-xl bg-stone-50 p-2"><p className="text-xs text-stone-500">Listing Preparation</p><p className="font-semibold">{hasListingDraft(form) ? "Listing started" : "Needs Listing Preparation"}</p></div>
                   </div>
@@ -2123,8 +2131,10 @@ export default function ResellerItApp() {
                   </div>
                 </div>
 
+                {itemSaveErrors.length>0 && <div role="alert" className="mb-3 rounded-xl border border-red-300 bg-red-50 p-3 text-sm text-red-800">{itemSaveErrors.map(error=><p key={error}>{error}</p>)}</div>}
                 {activeWorkflowSection === "item" && (
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    <Input label="Storage Location" value={form.stockLocation || ""} onChange={e=>setForm({...form,stockLocation:e.target.value})}/>
                     <Input label="Item Name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
                     <Input label="Category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
                     <Select label="Operational Classification" value={form.classification || DEFAULT_CLASSIFICATION} onChange={(e) => setForm({ ...form, classification: e.target.value, ebayFeeMode: e.target.value === "Private Sale / Personal Collection" ? DEFAULT_EBAY_FEE_MODE : form.ebayFeeMode })}>
@@ -2217,7 +2227,7 @@ export default function ResellerItApp() {
                       <Input label="No Receipt Reason" value={form.noReceiptReason || ""} onChange={(e) => setForm({ ...form, noReceiptReason: e.target.value })} />
                     </div>
                     <textarea value={form.proofNotes || ""} onChange={(e) => setForm({ ...form, proofNotes: e.target.value })} className="min-h-20 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" placeholder="Proof notes..." />
-                    {needsEigenbeleg(form) && <div className="rounded-2xl bg-neutral-50 p-3"><pre className="max-h-44 overflow-auto whitespace-pre-wrap text-xs text-neutral-700">{eigenbelegText(form)}</pre><button type="button" onClick={() => copyEigenbeleg(form)} className="mt-2 rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Copy Eigenbeleg</button></div>}
+                    {needsEigenbeleg(form) && <div className="rounded-2xl bg-neutral-50 p-3"><pre className="max-h-44 overflow-auto whitespace-pre-wrap text-xs text-neutral-700">{form.stockIntakeVersion && (!form.purchaseDate || String(form.purchasePrice??"").trim()==="") ? "Self-receipt not ready: record the actual acquisition date and cost first." : eigenbelegText(form)}</pre><button type="button" onClick={() => copyEigenbeleg(form)} className="mt-2 rounded-xl border border-neutral-300 px-3 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Copy Eigenbeleg</button></div>}
                   </div>
                 )}
 
@@ -2225,10 +2235,10 @@ export default function ResellerItApp() {
                   <div className="grid gap-3 lg:grid-cols-2">
                     <Input label="Purchase Date" type="date" value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })} />
                     <Input label="Purchase Price (€)" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} />
-                    <Select label="Source Type" value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}><option>Flea market</option><option>Second-hand shop</option><option>Private seller</option><option>Online marketplace</option><option>Other</option></Select>
+                    <Select label="Source Type" value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}><option value="">Unknown / not recorded</option><option>Flea market</option><option>Second-hand shop</option><option>Private seller</option><option>Online marketplace</option><option>Gift / inherited</option><option>Other</option></Select>
                     <Input label="Source / Seller" value={form.sourceName} onChange={(e) => setForm({ ...form, sourceName: e.target.value })} />
                     <Input label="Purchase Location" value={form.sourceLocation} onChange={(e) => setForm({ ...form, sourceLocation: e.target.value })} />
-                    <Select label="Payment Method" value={form.paymentMethod || "Cash"} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}><option>Cash</option><option>Card</option><option>PayPal</option><option>Bank transfer</option><option>Other</option></Select>
+                    <Select label="Payment Method" value={form.paymentMethod || ""} onChange={(e) => setForm({ ...form, paymentMethod: e.target.value })}><option value="">Unknown / not recorded</option><option>Cash</option><option>Card</option><option>PayPal</option><option>Bank transfer</option><option>Other</option></Select>
                     <Select label="Proof Status" value={quickProofStatus(form)} onChange={(e) => updateQuickProofStatus(e.target.value)}><option>Proof available</option><option>External proof recorded</option><option>Eigenbeleg needed</option><option>Missing proof</option></Select>
                     <label className="block lg:col-span-2"><span className="mb-1.5 block text-xs font-semibold text-neutral-600">Purchase Notes</span><textarea value={form.notes || ""} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="min-h-24 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm outline-none transition focus:border-neutral-800 focus:ring-2 focus:ring-neutral-200" /></label>
                   </div>
@@ -2742,7 +2752,7 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" stockIntakeFocus={stockIntakeFocus} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
           {activeTab === "stock" && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
           {activeTab === "stock" && (showStockDetails || gptItemImportOpen) && (
             <InventoryTable

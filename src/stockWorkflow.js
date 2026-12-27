@@ -32,6 +32,8 @@ export function workflowReviewReasons(item) {
   const {values:v,sources}=readWorkflow(item);
   const reasons=[];
   if (v.stock==="unknown") reasons.push("Physical stock unverified");
+  if (item.stockIntakeVersion && String(item.purchasePrice ?? "").trim()==="") reasons.push("Purchase cost unknown");
+  if (item.stockIntakeVersion && !item.purchaseDate) reasons.push("Acquisition date unknown");
   if (v.listing==="listed" && !(Number(item.chosenListingPrice)>0 || Number(item.expectedSalePrice)>0)) reasons.push("Asking price missing");
   if (["sold","completed","returned"].includes(v.order)) {
     if (!item.saleDate) reasons.push("Sale date missing");

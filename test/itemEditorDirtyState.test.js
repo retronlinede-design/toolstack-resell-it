@@ -93,7 +93,7 @@ test("editor open paths capture exact baselines and replacements are deferred", 
   assert.match(source, /if \(editingId \|\| itemFormOpen\) requestItemEditorReplacement\(openItem\)/);
   assert.match(source, /if \(editingId \|\| itemFormOpen\) requestItemEditorReplacement\(establishNewItemEditor\)/);
   assert.match(source, /const pendingAction = pendingItemEditorActionRef\.current;\s*closeItemEditorUnconditionally\(\);\s*pendingAction\?\.\(\);/s);
-  assert.match(source, /openPersistedItemEditor\(createdItem, "purchase"\)/);
+  assert.match(source, /establishNewItemEditor\(proposedItem\)/);
 });
 
 test("nested and confirmation dialogs own Escape without closing the item editor", () => {

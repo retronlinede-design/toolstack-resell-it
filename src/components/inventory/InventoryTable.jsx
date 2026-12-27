@@ -133,10 +133,10 @@ export function InventoryTable({
             <Input label="Purchased" type="date" value={quickAddItem.purchaseDate} onChange={(event) => onSetQuickAddItem({ ...quickAddItem, purchaseDate: event.target.value })} />
             <Input label="Item" value={quickAddItem.name} onChange={(event) => onSetQuickAddItem({ ...quickAddItem, name: event.target.value })} placeholder="New stock item" />
             <Input label="Source" value={quickAddItem.sourceName} onChange={(event) => onSetQuickAddItem({ ...quickAddItem, sourceName: event.target.value })} placeholder="Seller or shop" />
-            <Input label="Cost" type="number" step="0.01" value={quickAddItem.purchasePrice} onChange={(event) => onSetQuickAddItem({ ...quickAddItem, purchasePrice: event.target.value })} placeholder="0.00" />
+            <Input label="Cost" inputMode="decimal" value={quickAddItem.purchasePrice} onChange={(event) => onSetQuickAddItem({ ...quickAddItem, purchasePrice: event.target.value })} placeholder="0.00" />
             <div className="flex gap-1.5">
-              <button type="button" onClick={() => onCreateQuickLedgerItem()} className="h-10 rounded-lg border border-[#b7412e]/20 bg-white px-3 text-xs font-semibold text-[#8f3124] hover:bg-[#fff6e6]">Add</button>
-              <button type="button" onClick={() => onCreateQuickLedgerItem({ openEditor: true })} className="h-10 rounded-lg bg-[#e06b2c] px-3 text-xs font-semibold text-[#24110e] hover:bg-[#f0be45]">Add & Edit</button>
+
+              <button type="button" onClick={() => onCreateQuickLedgerItem()} className="h-10 rounded-lg bg-[#e06b2c] px-3 text-xs font-semibold text-[#24110e] hover:bg-[#f0be45]">Continue Intake</button>
             </div>
           </div>
         )}
