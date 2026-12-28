@@ -102,6 +102,6 @@ test("delete confirmation preserves evidence and current Finance reducers remain
   assert.match(appSource, /persistExpenses\(expenses\.filter\(\(entry\) => entry\.id !== id\)\)/);
   assert.doesNotMatch(appSource, /deleteExpense[\s\S]{0,500}setEvidenceRecords/);
   assert.match(appSource, /monthlyExpenses\.reduce\(\(sum, expense\) => sum \+ number\(expense\.amount\), 0\)/);
-  assert.match(appSource, /yearlyExpenses\.reduce\(\(sum, expense\) => sum \+ number\(expense\.amount\), 0\)/);
+  assert.match(appSource, /buildFinanceFoundation\(\{\.\.\.financeInputs,period:String\(financeYear\)\}\)/);
   assert.match(appSource, /inMonth\(expense\.date, closingMonth\)/);
 });

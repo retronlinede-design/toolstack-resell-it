@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, ReceiptText, ShoppingCart, FileText, Euro, Download, Trash2, Edit3, Info, Search, ClipboardList, Truck, StickyNote, RotateCcw } from "lucide-react";
 import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
+import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
+import { buildFinanceFoundation, validateFinanceExpense } from "./financeFoundation.js";
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
 import { EbayStudio } from "./components/item-editor/EbayStudio.jsx";
 import { StockIntake } from "./components/item-editor/StockIntake.jsx";
@@ -239,7 +241,7 @@ const stockSectionDetails = {
 const financeSectionDetails = {
   taxRecords: ["Financial Data Issues", "Review missing documents, unreconciled purchases, sales gaps, and expense record issues."],
   reconciliation: ["eBay Import & Review", "Legacy CSV mapping (native German reports use the section above)."],
-  yearEnd: ["Year-End & EÜR Estimate", "Year-end preparation estimate for later reporting work."],
+  yearEnd: ["Annual Finance Review", "Review report-backed annual activity and outstanding source gaps."],
 };
 
 function taxReadinessStatusLabel(status) {
@@ -525,6 +527,7 @@ export default function ResellerItApp() {
   const [advancedFeesOpen, setAdvancedFeesOpen] = useState(false);
   const [activeAdvancedSection, setActiveAdvancedSection] = useState("");
   const [closingMonth, setClosingMonth] = useState(CURRENT_MONTH);
+  const [financeYear, setFinanceYear] = useState(CURRENT_YEAR);
   const [inventorySearch, setInventorySearch] = useState("");
   const [inventoryClassification, setInventoryClassification] = useState("All classifications");
   const [inventoryStatus, setInventoryStatus] = useState("All statuses");
@@ -1067,16 +1070,18 @@ export default function ResellerItApp() {
 
   function saveExpense(e) {
     e.preventDefault();
-    if (!expenseForm.description.trim() || !expenseForm.amount) return;
+    const errors = validateFinanceExpense({...expenseForm,id:editingExpenseId||expenseForm.id},{expenses,evidenceRecords,batches:ebayImportBatches,items,purchaseTransactions});
+    if (errors.length) return {ok:false,errors};
     const timestamp = new Date().toISOString();
     const current = editingExpenseId ? expenses.find((expense) => expense.id === editingExpenseId) : null;
-    const clean = normalizeExpense({ ...expenseForm, id: current?.id || crypto.randomUUID(), description: expenseForm.description.trim(), createdAt: current?.createdAt || timestamp, updatedAt: timestamp });
+    const clean = normalizeExpense({ ...expenseForm, amount:parseIntakeMoney(expenseForm.amount).value, currency:"EUR", id: current?.id || crypto.randomUUID(), description: expenseForm.description.trim(), createdAt: current?.createdAt || timestamp, updatedAt: timestamp });
     const nextExpenses = editingExpenseId
       ? expenses.map((expense) => (expense.id === editingExpenseId ? { ...expense, ...clean } : expense))
       : [{ id: crypto.randomUUID(), ...clean }, ...expenses];
     if (!persistExpenses(nextExpenses)) return;
     setExpenseForm(emptyExpense);
     setEditingExpenseId(null);
+    return {ok:true};
   }
 
   function editExpense(expense) {
@@ -1218,7 +1223,7 @@ export default function ResellerItApp() {
   }
 
   function exportMonthlyClosingJson() {
-    const data = JSON.stringify({ type: "RESELLIT_MONTHLY_CLOSING", version: 1, month: closingMonth, summary: monthlyClosing, exportedAt: new Date().toISOString() }, null, 2);
+    const data = JSON.stringify({ type: "RESELLIT_MONTHLY_CLOSING", version: 2, month: closingMonth, summary: monthlyFinance, exportedAt: new Date().toISOString() }, null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1681,28 +1686,11 @@ export default function ResellerItApp() {
       .slice(0, 5)
   ), [salesWorkflow.completedSales]);
 
-  const yearlySummary = useMemo(() => {
-    const yearlyPurchases = items.filter((item) => inYear(item.purchaseDate));
-    const yearlySales = items.filter((item) => isSoldStatus(item) && inYear(item.saleDate));
-    const yearlyExpenses = expenses.filter((expense) => inYear(expense.date));
-    const purchaseTotal = yearlyPurchases.reduce((sum, item) => sum + number(item.purchasePrice), 0);
-    const salesTotal = yearlySales.reduce((sum, item) => sum + finalSaleValue(item) + shippingChargedValue(item), 0);
-    const feesTotal = yearlySales.reduce((sum, item) => sum + platformFees(item) + actualShippingValue(item), 0);
-    const expenseTotal = yearlyExpenses.reduce((sum, expense) => sum + number(expense.amount), 0);
-    const profit = yearlySales.reduce((sum, item) => sum + itemProfitValue(item), 0) - expenseTotal;
-    return { purchaseTotal, salesTotal, feesTotal, expenseTotal, profit };
-  }, [expenses, items]);
-
-  const yearlyBusinessSummary = useMemo(() => {
-    const businessItems = items.filter((item) => itemClassification(item) === "Business Stock / Resale Inventory");
-    const yearlyBusinessPurchases = businessItems.filter((item) => inYear(item.purchaseDate));
-    const yearlyBusinessSales = businessItems.filter((item) => isSoldStatus(item) && inYear(item.saleDate));
-    const purchaseTotal = yearlyBusinessPurchases.reduce((sum, item) => sum + number(item.purchasePrice), 0);
-    const salesTotal = yearlyBusinessSales.reduce((sum, item) => sum + finalSaleValue(item) + shippingChargedValue(item), 0);
-    const feesTotal = yearlyBusinessSales.reduce((sum, item) => sum + platformFees(item) + actualShippingValue(item), 0);
-    const profit = yearlyBusinessSales.reduce((sum, item) => sum + itemProfitValue(item), 0);
-    return { purchaseTotal, salesTotal, feesTotal, profit, soldCount: yearlyBusinessSales.length };
-  }, [items]);
+  const financeInputs = {items,expenses,batches:ebayImportBatches,records:normalizedEbayRecords,purchaseTransactions};
+  const monthlyFinance = buildFinanceFoundation({...financeInputs,period:closingMonth});
+  const annualFinance = buildFinanceFoundation({...financeInputs,period:String(financeYear)});
+  const openFinanceImport = () => openFinanceQueue("reconciliation");
+  const openFinanceExpenses = () => openFinanceQueue("expenses");
 
   const monthlyClosing = (() => {
     const purchasedItems = items.filter((item) => inMonth(item.purchaseDate, closingMonth));
@@ -1723,7 +1711,7 @@ export default function ResellerItApp() {
     const expenseTotal = monthlyExpenses.reduce((sum, expense) => sum + number(expense.amount), 0);
     const profitEstimate = soldItems.reduce((sum, item) => sum + itemProfitValue(item), 0) - expenseTotal;
     const grossRevenue = salesTotal + shippingCharged;
-    const estimatedProceedsAfterFeesShipping = Math.max(0, grossRevenue - platformFeeTotal - actualShippingCosts);
+    const estimatedProceedsAfterFeesShipping = grossRevenue - platformFeeTotal - actualShippingCosts;
     const missingProofItems = activityItems.filter(needsProofRecord);
     const reviewItems = activityItems.filter((item) => itemClassification(item) === DEFAULT_CLASSIFICATION);
 
@@ -2703,8 +2691,8 @@ export default function ResellerItApp() {
                     <p className="mt-1 text-xs leading-5 text-neutral-600">Review missing documents, unreconciled purchases, sales gaps, and expense record issues.</p>
                   </button>
                   <button type="button" onClick={() => { setFinanceSection("yearEnd"); setActiveFinancePanel("year_end"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "year_end" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">Year-End & EÜR Estimate</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Preparation estimate using current item-based totals.</p>
+                    <p className="text-sm font-semibold text-neutral-950">Annual Finance Review</p>
+                    <p className="mt-1 text-xs leading-5 text-neutral-600">Report-backed totals, classifications and recorded item margins.</p>
                   </button>
                 </div>
               </section>
@@ -3026,7 +3014,7 @@ export default function ResellerItApp() {
                       ["Listed Value", money(dashboardPosition.listedValue), "Listed inventory"],
                       ["Sold / Complete", dashboardPosition.soldComplete, "Current statuses"],
                       ["This Month Sales", money(monthlySummary.salesTotal), "Current month"],
-                      ["This Month Item Profit", money(monthlySummary.profit), "Current month"],
+                      ["This Month Recorded Margin", money(monthlySummary.profit), "Known costs only"],
                     ].map(([label, value, scope]) => (
                       <div key={label} className="min-w-0 rounded-2xl border border-[#ddcdb5] bg-white/85 p-3 shadow-sm">
                         <p className="text-[10px] font-bold uppercase tracking-wide text-stone-500">{label}</p>
@@ -3327,8 +3315,8 @@ export default function ResellerItApp() {
               <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
                 <div className="mb-4 grid gap-3 sm:grid-cols-3">
                   <StatCard icon={Download} label="Unresolved imported records" value={normalizedEbayRecords.filter(record => record.nativeKind === NATIVE_EBAY_KIND ? !record.nativePosted : record.matchStatus !== "confirmed" && record.matchStatus !== "ignored").length} sub="Records not yet reconciled" accentClass="bg-[#f0be45]" />
-                  <StatCard icon={Euro} label="Imported Fee Review" value={money(monthlyClosing.platformFeeTotal)} sub="Item-derived fees for comparison" accentClass="bg-[#f0be45]" />
-                  <StatCard icon={FileText} label="Estimated Proceeds After Fees & Shipping" value={money(monthlyClosing.estimatedProceedsAfterFeesShipping)} sub="Estimate only; not reconciled to actual eBay payouts" accentClass="bg-[#f0be45]" />
+                  <StatCard icon={Euro} label="Recorded item fees (selected closing month)" value={money(monthlyClosing.platformFeeTotal)} sub="Item-derived fees for comparison" accentClass="bg-[#f0be45]" />
+                  <StatCard icon={FileText} label="Posted-item proceeds before stock costs" value={money(monthlyClosing.estimatedProceedsAfterFeesShipping)} sub="Estimate only; not reconciled to actual eBay payouts" accentClass="bg-[#f0be45]" />
                 </div>
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div>
@@ -3753,20 +3741,6 @@ export default function ResellerItApp() {
               </div>
               <FinanceHeader title={`Monthly Closing — ${monthLabel(closingMonth)}`} subtitle="Selected-month reseller activity and estimated performance." meta={closingMonth} />
 
-              <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex flex-col gap-1 border-b border-[#f0be45]/20 pb-3">
-                  <h3 className="text-lg font-semibold text-neutral-950">Monthly performance</h3>
-                  <p className="text-sm text-neutral-600">Fast view of what came in, what went out, and what may still need matching.</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                  <StatCard icon={ShoppingCart} label="Gross Revenue" value={money(monthlyClosing.grossRevenue)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={ReceiptText} label="Expenses" value={money(monthlyClosing.expenseTotal)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={Euro} label="Estimated Net Profit" value={money(monthlyClosing.profitEstimate)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={Package} label="Sold Items" value={monthlyClosing.soldCount} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={FileText} label="Estimated Proceeds After Fees & Shipping" value={money(monthlyClosing.estimatedProceedsAfterFeesShipping)} sub="Estimate only; not reconciled to actual eBay payouts" accentClass="bg-[#f0be45]" />
-                </div>
-              </div>
-
               <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm print:border-0 print:shadow-none">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                   <div>
@@ -3780,21 +3754,9 @@ export default function ResellerItApp() {
                   </div>
                 </div>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <StatCard icon={ShoppingCart} label="Sales Value" value={money(monthlyClosing.salesTotal)} sub={`${monthlyClosing.soldCount} sold items`} />
-                  <StatCard icon={ReceiptText} label="Purchase Spend" value={money(monthlyClosing.purchaseTotal)} sub={`${monthlyClosing.purchasedCount} purchased items`} />
-                  <StatCard icon={Euro} label="Buyer Shipping" value={money(monthlyClosing.shippingCharged)} />
-                  <StatCard icon={Package} label="Actual Shipping Costs" value={money(monthlyClosing.actualShippingCosts)} />
-                  <StatCard icon={Package} label="Packaging Costs" value={money(monthlyClosing.packagingCosts)} />
-                  <StatCard icon={Euro} label="Returns & Refunds" value={money(monthlyClosing.refundTotal)} />
-                  <StatCard icon={FileText} label="Platform Fees" value={money(monthlyClosing.platformFeeTotal)} sub="eBay/import matching" />
-                  <StatCard icon={ReceiptText} label="Expenses" value={money(monthlyClosing.expenseTotal)} sub={`${monthlyClosing.expenseCount} expense records`} />
-                  <StatCard icon={Euro} label="Estimated Net Profit" value={money(monthlyClosing.profitEstimate)} sub="sold item profit - expenses" />
-                  <StatCard icon={ReceiptText} label="Missing Proof" value={monthlyClosing.missingProofItems.length} />
-                  <StatCard icon={FileText} label="Review Later" value={monthlyClosing.reviewItems.length} sub="Unsure / Review Later" />
-                </div>
-                <p className="mt-4 rounded-xl bg-stone-50 p-3 text-sm text-stone-600">Returns and refunds are currently grouped by the original sale month.</p>
               </div>
+
+              <FinanceFoundation summary={monthlyFinance} onOpenImport={openFinanceImport} onOpenExpenses={openFinanceExpenses} />
 
               <div className="grid gap-4 lg:grid-cols-2">
                 <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm print:break-inside-avoid">
@@ -3876,37 +3838,14 @@ export default function ResellerItApp() {
               <div className="flex justify-end">
                 <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
               </div>
-              <FinanceHeader title="Year-End & EÜR Estimate" subtitle={financeSectionDetails.yearEnd[1]} meta={CURRENT_YEAR} />
-
-              <p className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Preparation estimate only. Figures are not yet based on fully reconciled purchase transactions, classified expenses, or dated refund events.</p>
-
-              <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex flex-col gap-1 border-b border-[#f0be45]/20 pb-3">
-                  <h2 className="text-lg font-semibold text-neutral-950">Annual tax prep totals</h2>
-                  <p className="text-sm text-neutral-600">Year-to-date support overview for German reseller self-reporting. This is tax support, not legal or tax advice.</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <StatCard icon={ReceiptText} label={`Inventory cash spent ${CURRENT_YEAR}`} value={money(yearlySummary.purchaseTotal)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={ShoppingCart} label={`Gross sales ${CURRENT_YEAR}`} value={money(yearlySummary.salesTotal)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={Euro} label="Fees + shipping" value={money(yearlySummary.feesTotal)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={ReceiptText} label="Expenses" value={money(yearlySummary.expenseTotal)} accentClass="bg-[#f0be45]" />
-                  <StatCard icon={Euro} label="Estimated EÜR profit" value={money(yearlySummary.profit)} accentClass="bg-[#f0be45]" />
-                </div>
+              <FinanceHeader title="Annual Finance Review" subtitle={financeSectionDetails.yearEnd[1]} meta={String(financeYear)} />
+              <div className="rounded-2xl border border-[#dccbb5] bg-white p-3">
+                <Select label="Reporting year" value={financeYear} onChange={(e)=>setFinanceYear(e.target.value)}>
+                  {[...new Set([String(CURRENT_YEAR),...items.flatMap(i=>[i.saleDate,i.purchaseDate]),...expenses.map(e=>e.date),...ebayImportBatches.flatMap(b=>[...(b.rows||[]).map(r=>r.saleDate),...(b.transactionRows||[]).map(r=>r.sourceDate)])].filter(Boolean).map(d=>String(d).slice(0,4)).filter(d=>/^\d{4}$/.test(d)))].sort().reverse().map(y=><option key={y}>{y}</option>)}
+                </Select>
               </div>
+              <FinanceFoundation summary={annualFinance} onOpenImport={openFinanceImport} onOpenExpenses={openFinanceExpenses} />
 
-              <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
-                <div className="mb-4 flex flex-col gap-1 border-b border-neutral-100 pb-3">
-                  <h3 className="text-lg font-semibold text-neutral-950">Business-only view</h3>
-                  <p className="text-sm text-neutral-600">Business-only figures currently use Operational Classification.</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-                  <StatCard icon={ShoppingCart} label="Business sales" value={money(yearlyBusinessSummary.salesTotal)} sub={`${yearlyBusinessSummary.soldCount} sold items`} />
-                  <StatCard icon={ReceiptText} label="Business inventory cash spent" value={money(yearlyBusinessSummary.purchaseTotal)} />
-                  <StatCard icon={Euro} label="Business fees + shipping" value={money(yearlyBusinessSummary.feesTotal)} />
-                  <StatCard icon={ReceiptText} label="All expense records" value={money(yearlySummary.expenseTotal)} sub="Expense records are not classification-split" />
-                  <StatCard icon={Euro} label="Business item profit" value={money(yearlyBusinessSummary.profit)} />
-                </div>
-              </div>
             </div>
           )}
 

@@ -1105,7 +1105,7 @@ test("Finance Hub uses tile-driven panels without rendering finance detail conte
   assert.match(source, />Purchases & Invoices</);
   assert.match(source, />Financial Data Issues</);
   assert.match(source, />eBay Import & Review</);
-  assert.match(source, />Year-End & EÜR Estimate</);
+  assert.match(source, />Annual Finance Review</);
   assert.doesNotMatch(source, />Export Monthly JSON</);
   assert.match(source, /onClick=\{exportMonthlyClosingJson\}/);
   assert.match(source, /activeFinancePanel === "monthly_closing"/);

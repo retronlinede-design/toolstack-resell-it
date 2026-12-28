@@ -84,8 +84,8 @@ test("purchase health reports balanced, under, over, integrity, and evidence cou
 test("Finance UI keeps selected closing month authoritative while Dashboard remains current-month scoped", () => {
   const source = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
   assert.match(source, /inMonth\(item\.saleDate, closingMonth\)/);
-  assert.match(source, /money\(monthlyClosing\.grossRevenue\)/);
-  assert.match(source, /money\(monthlyClosing\.expenseTotal\)/);
+  assert.match(source, /buildFinanceFoundation\(\{\.\.\.financeInputs,period:closingMonth\}\)/);
+  assert.match(source, /<FinanceFoundation summary=\{monthlyFinance\}/);
   assert.match(source, /money\(monthlyClosing\.estimatedProceedsAfterFeesShipping\)/);
   assert.match(source, /Monthly Closing — \$\{monthLabel\(closingMonth\)\}/);
   assert.match(source, /const monthlySummary = useMemo[\s\S]*inMonth\(item\.saleDate\)/);
