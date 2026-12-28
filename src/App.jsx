@@ -1873,9 +1873,6 @@ export default function ResellerItApp() {
     setToastMessage("Text copied. Paste into translator.");
   }
 
-  const activeModule = modules.find(([key]) => key === activeTab);
-  const activeTitle = activeModule?.[1] || "Dashboard";
-  const activeDescription = activeModule?.[7] || "Overview of your stock, sales, and current work.";
   const formListingLabels = listingLabels(form);
   const formListingSectionHeadings = listingSectionHeadings(form);
   const conditionDescriptionLabel = isGermanListing(form) ? "Zustandsbeschreibung" : "Condition description";
@@ -1957,26 +1954,6 @@ export default function ResellerItApp() {
         </aside>
 
         <main className="min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
-          <div className={`premium-panel overflow-hidden rounded-3xl border border-[#eadfce] bg-[#fffaf0] shadow-sm ${["stock","sales","tools"].includes(activeTab)?"hidden":""}`}>
-            {activeTab === "dashboard" ? (
-              <div className="flex h-2">
-                <div className="flex-1 bg-[#b7412e]" />
-                <div className="flex-1 bg-[#e06b2c]" />
-                <div className="flex-1 bg-[#f0be45]" />
-                <div className="flex-1 bg-[#1f9d99]" />
-              </div>
-            ) : (
-              <div className={`h-2 ${activeModule?.[2] || "bg-[#f0be45]"}`} />
-            )}
-            <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">ResellIt Workspace</p>
-                <h1 className="mt-1 text-2xl font-semibold tracking-tight text-stone-950">{activeTitle}</h1>
-              </div>
-              <p className="max-w-xl text-sm text-stone-600">{activeDescription}</p>
-            </div>
-          </div>
-
           {startupLoadWarning && (
             <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
               {startupLoadWarning}

@@ -1,3 +1,4 @@
+import { WorkspaceBanner } from "../shared/WorkspaceBanner.jsx";
 import { ArrowRight, Plus, ShoppingCart, Euro, ClipboardList } from "lucide-react";
 
 const money=c=>c===null||c===undefined?"—":new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(c/100);
@@ -40,11 +41,7 @@ export function DashboardWorkspace({model,onAdd,onGpt,onStock,onSales,onFinance,
   const stock=(key)=>()=>onStock(key);
   const sales=(key)=>()=>onSales(key);
   return <div className="grid min-w-0 gap-4" data-testid="dashboard-command-center">
-    <section className="overflow-hidden rounded-2xl border border-[#5a3028] bg-[#42271f] text-[#fff7e6] shadow-md"><div className="h-1.5 bg-gradient-to-r from-[#b7412e] via-[#f0be45] to-[#1f9d99]"/>
-      <div className="p-4 sm:p-5"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f0be45]">ResellIt · daily control</p><h2 className="mt-1 text-2xl font-extrabold">Your selling desk</h2><p className="mt-1 text-xs text-[#e2cdb7]">Track earnings, work the stock you have, and keep source records in order.</p>
-        <div className="mt-4 flex flex-wrap items-center gap-2"><Action name="Add stock" detail="Start a new record" icon={Plus} primary onClick={onAdd}/><Action name="Import GPT item" detail="Prepare a listing" icon={ClipboardList} onClick={onGpt}/><Action name="Sales" detail="Orders and dispatch" icon={ShoppingCart} onClick={sales("orders")}/><Action name="Finance" detail="Annual review" icon={Euro} onClick={()=>onFinance("yearEnd")}/></div>
-      </div>
-    </section>
+    <WorkspaceBanner section="dashboard" eyebrow="daily control" title="Dashboard" description="Track earnings, work the stock you have, and keep source records in order."><Action name="Add stock" detail="Start a new record" icon={Plus} primary onClick={onAdd}/><Action name="Import GPT item" detail="Prepare a listing" icon={ClipboardList} onClick={onGpt}/><Action name="Sales" detail="Orders and dispatch" icon={ShoppingCart} onClick={sales("orders")}/><Action name="Finance" detail="Annual review" icon={Euro} onClick={()=>onFinance("yearEnd")}/></WorkspaceBanner>
     <section className={panel+" p-4"}><SectionHead step="01 · Income" title="Sales performance" detail="Imported eBay report coverage, not bank balance or taxable profit." action="Open Finance" onAction={()=>onFinance("yearEnd")}/><div className="grid gap-3 lg:grid-cols-2"><IncomePeriod name="This month" scope={model.month} summary={model.monthly} onOpen={()=>onFinance("thisMonth")}/><IncomePeriod name="This year" scope={model.year} summary={a} onOpen={()=>onFinance("yearEnd")}/></div></section>
     <section className={panel+" p-4"}><SectionHead step="02 · Inventory" title="Stock to sell" detail={s.inventory+" inventory records in total · "+s.collection+" collection · physical possession not inferred"} action="Open Stock Control" onAction={stock("unsold")}/>
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">

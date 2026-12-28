@@ -1,3 +1,4 @@
+import { WorkspaceBanner } from "../shared/WorkspaceBanner.jsx";
 import { ArrowRight, ClipboardList, Download, Euro, FileText, Info, Package, ReceiptText, Search, ShoppingCart, Truck, Wrench } from "lucide-react";
 
 const titleClass="text-[10px] font-bold uppercase tracking-[.13em] text-[#81674f]";
@@ -21,12 +22,10 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
  const s=dashboard.stock, v=dashboard.sales;
  const complianceCount=complianceSummary.incomplete+complianceSummary.needsEigenbeleg;
  return <div data-testid="reseller-toolbox" className="grid min-w-0 gap-3">
-   <section className="overflow-hidden rounded-2xl border border-[#5a3028] bg-[#42271f] text-[#fff7e6] shadow-md"><div className="h-1.5 bg-gradient-to-r from-[#b7412e] via-[#f0be45] to-[#1f9d99]"/>
-     <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#f0be45]">ResellIt · operations</p><h1 className="mt-1 text-2xl font-extrabold">Seller’s Toolbox</h1><p className="mt-1 max-w-xl text-xs leading-5 text-[#e2cdb7]">Work directly with your stock and report data. Shortcuts open the same records, not another database.</p></div><div className="grid grid-cols-2 gap-2 text-center">
-       <div className="min-w-20 rounded-lg border border-[#725046] bg-[#52352a] px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#f0be45]">{s.drafts}</p><p className="text-[10px] text-[#f1deca]">Drafts</p></div>
-       <div className="min-w-20 rounded-lg border border-[#725046] bg-[#52352a] px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#97d5cb]">{batchCount}</p><p className="text-[10px] text-[#f1deca]">Report batches</p></div>
-     </div></div>
-   </section>
+   <WorkspaceBanner section="tools" eyebrow="operations" title="Seller’s Toolbox" description="Work directly with your stock and report data. Shortcuts open the same records, not another database."><div className="grid grid-cols-2 gap-2 text-center">
+       <div className="min-w-20 rounded-lg border border-white/20 bg-white/10 px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#f0be45]">{s.drafts}</p><p className="text-[10px] text-[#f1deca]">Drafts</p></div>
+       <div className="min-w-20 rounded-lg border border-white/20 bg-white/10 px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#97d5cb]">{batchCount}</p><p className="text-[10px] text-[#f1deca]">Report batches</p></div>
+     </div></WorkspaceBanner>
    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
      <Group number="01 · Sell" title="eBay & listing tools" detail="Prepare listings, compare marketplace records and reconcile sales.">
        <Tool name="AI-assisted Complete Intake" detail="Review one complete AI-prepared stock package." icon={Package} expanded={activeToolPanel==="complete_intake"} controls="tools-panel-complete-intake" onClick={()=>onPanel("complete_intake")}/>
