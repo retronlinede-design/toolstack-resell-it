@@ -20,7 +20,7 @@ function escapeHtml(value) {
 
 function bulletLines(value) {
   return String(value || "")
-    .split(/\r?\n|,/)
+    .split(/\r?\n|(?<!\d),|,(?!\d)/)
     .map((line) => line.trim())
     .filter(Boolean);
 }

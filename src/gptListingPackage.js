@@ -49,7 +49,7 @@ const ALLOWED_KEYS = {
 const REQUIRED_OBJECTS = ["facts", "facts.identity", "facts.condition", "generated", "recommendations", "research"];
 const PLACEHOLDERS = new Set(["unknown", "n/a", "not provided"]);
 const PROTECTED_NAMES = new Set([
-  "id", "itemId", "status", "personalCollection", "purchaseDate", "purchasePrice", "sourceType", "sourceName",
+  "id", "itemId", "status", "personalCollection", "purchaseDate", "purchaseYear", "purchasePrice", "sourceType", "packageWeightKg", "packageLengthCm", "packageWidthCm", "packageHeightCm", "plannedShippingService", "plannedShippingCharge", "minimumAcceptPrice", "itemSpecifics", "sourceName",
   "sourceLocation", "sourcePlatform", "paymentMethod", "purchaseTransactionId", "purchaseAllocationId",
   "purchaseTransactions", "purchaseAllocations", "saleDate", "finalSalePrice", "salePrice", "buyerPlatform",
   "buyerName", "transactionId", "orderId", "ebayTransactionId", "ebayFees", "manualEbayFee", "estimatedEbayFee",

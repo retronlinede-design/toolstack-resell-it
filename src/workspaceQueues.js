@@ -1,5 +1,6 @@
 import { readWorkflow, workflowReviewReasons, reportListingPriceCents } from "./stockWorkflow.js";
 import { NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
+import { acquisitionLabel } from "./intakeDetails.js";
 
 export const recordedNumber = value => {const raw=String(value??"").trim().replace(",",".");return /^\d+(?:\.\d{1,2})?$/.test(raw)&&Number.isSafeInteger(Math.round(Number(raw)*100))?Number(raw):null;};
 const firstNumber = (...values) => values.map(recordedNumber).find(v=>v!==null) ?? null;
@@ -16,7 +17,7 @@ export function stockWorkspace(items=[]) {
     const {values,sources}=readWorkflow(item);
     const reasons=workflowReviewReasons(item);
     const priority=reasons.find(x=>x==="Asking price missing") || reasons.find(x=>x==="Classification needs review") || reasons[0] || "";
-    return {id:item.id,item,name:title(item.name),status:status(item),date:date(item.purchaseDate),price:values.listing==="listed"&&reportListingPriceCents(item)!==null?reportListingPriceCents(item)/100:firstNumber(item.chosenListingPrice,item.expectedSalePrice),priceSource:values.listing==="listed"&&reportListingPriceCents(item)!==null?"eBay report":"Recorded plan",cost:recordedNumber(item.purchasePrice),values,sources,reasons,priority,personal:personal(item)};
+    return {id:item.id,item,name:title(item.name),status:status(item),date:acquisitionLabel(item),price:values.listing==="listed"&&reportListingPriceCents(item)!==null?reportListingPriceCents(item)/100:firstNumber(item.chosenListingPrice,item.expectedSalePrice),priceSource:values.listing==="listed"&&reportListingPriceCents(item)!==null?"eBay report":"Recorded plan",cost:recordedNumber(item.purchasePrice),values,sources,reasons,priority,personal:personal(item)};
   });
   const keys=["all","unsold","unlisted","draft","listed","ended","missing_price","verify_stock","review","collection"];
   return {rows,counts:Object.fromEntries(keys.map(key=>[key,stockQueue(rows,key).length])),stockCost:stockQueue(rows,"unsold").reduce((acc,r)=>acc+(r.cost??0),0)};

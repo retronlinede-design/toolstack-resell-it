@@ -10,6 +10,7 @@ import {
 import { Input, Select } from "../shared/FormControls.jsx";
 import { GptListingImport } from "./GptListingImport.jsx";
 import { IncludedAccessoriesEditor } from "./IncludedAccessoriesEditor.jsx";
+import { PackagePlanFields, ListingPriceFields, ItemSpecificsEditor } from "./IntakeDetails.jsx";
 import "./ListingStudio.css";
 
 const steps = [
@@ -93,6 +94,9 @@ export function EbayStudio({
               <Input label="Model" value={form.model || ""} onChange={change("model")} />
               <Input label="Category" value={form.category || ""} onChange={change("category")} />
               <Input label="Colour" value={form.colour || ""} onChange={change("colour")} />
+              <Input label="Manufacturer reference" value={form.researchReference||""} onChange={change("researchReference")}/>
+              <Input label="EAN / GTIN (if known)" value={form.researchEAN||""} onChange={change("researchEAN")}/>
+              <Input label="Model / manufacture year" value={form.researchYear||""} onChange={change("researchYear")}/>
               <Input className="ls-full" label="Measurements & Size Specs" value={form.measurements || form.sizeSpecs || ""} onChange={e => setForm(current => ({ ...current, measurements: e.target.value, sizeSpecs: e.target.value }))} />
               <Select label="Condition Grade" value={form.conditionGrade || ""} onChange={change("conditionGrade")}><option value="">Select condition</option>{conditionGradeOptions.map(grade => <option key={grade}>{grade}</option>)}{form.conditionGrade && !conditionGradeOptions.includes(form.conditionGrade) && <option>{form.conditionGrade}</option>}</Select>
               <Select label="Tested Status" value={form.testedStatus || "Not specified"} onChange={change("testedStatus")}>{testedStatusOptions.map(status => <option key={status}>{status}</option>)}{form.testedStatus && !testedStatusOptions.includes(form.testedStatus) && <option>{form.testedStatus}</option>}</Select>
@@ -102,11 +106,12 @@ export function EbayStudio({
             <Fold label="Advanced Condition Helpers" open={listingConditionHelpersOpen} onToggle={onToggleListingConditionHelpers}>
               <ChecklistGrid title="Defect Disclosure" items={defectDisclosureItems} value={normalizeBooleanRecord(form.defectDisclosure, defaultDefectDisclosure)} onChange={value => set("defectDisclosure", value)} />
             </Fold>
+            <ItemSpecificsEditor form={form} change={set}/>
             <div className="ls-accessories"><IncludedAccessoriesEditor value={form.includedAccessories} onChange={value => set("includedAccessories", value)} /></div>
             <Fold label="Advanced Details" open={listingAdvancedDetailsOpen} onToggle={onToggleListingAdvancedDetails}>
               <div className="ls-stack">
                 <Field label="Compatibility & Platform Info" value={form.compatibilityInfo} onChange={change("compatibilityInfo")} />
-                <Field label="Key Features" value={form.keyFeatures} onChange={change("keyFeatures")} hint="One feature per line or comma-separated." />
+                <Field label="Key Features" value={form.keyFeatures} onChange={change("keyFeatures")} hint="One feature per line is preferred; comma decimals are preserved." />
               </div>
             </Fold>
           </div>}
@@ -117,7 +122,7 @@ export function EbayStudio({
             </div><p className="ls-subtle">Values from the item record, not live market prices. A suggested price is not the price you chose.</p></div>
             <div className="ls-form">
               <Input label="Suggested Listing Price (€)" value={form.suggestedListingPrice || ""} onChange={change("suggestedListingPrice")} />
-              <div><Input label="Chosen Listing Price (€)" value={form.chosenListingPrice || ""} onChange={change("chosenListingPrice")} />{priceHint && <p role="status" className="ls-error">{priceHint}</p>}</div>
+              <ListingPriceFields form={form} change={set}/>{priceHint && <p role="status" className="ls-error ls-full">{priceHint}</p>}
             </div>
             <Field label="Research summary" value={recordedNotes} onChange={change("researchNotes")} hint="Research is optional. Verify claims before using them." />
             <Field label="Description & Item Details" value={form.productDescriptionText} onChange={change("productDescriptionText")} hint={formListingSectionHeadings.productDescription + " — buyer-facing product information, not condition or shipping."} rows={5} />
@@ -132,6 +137,8 @@ export function EbayStudio({
               {form.conditionNotes && <p>Condition notes: {form.conditionNotes}</p>}{form.defectsNotes && <p>Defects: {form.defectsNotes}</p>}{form.testedStatus && <p>Test status: {form.testedStatus}</p>}{defectDisclosureItems.filter(([key]) => form.defectDisclosure?.[key]).length > 0 && <p>Selected defects: {defectDisclosureItems.filter(([key]) => form.defectDisclosure?.[key]).map(([,label]) => label).join(", ")}</p>}
               <p>Update condition wording, or explicitly confirm that the recorded facts are accurately disclosed.</p><button className="ls-button secondary" type="button" onClick={() => setForm(current => ({ ...current, conditionReviewKey: conditionReviewKey(current) }))}>Confirm condition wording reviewed</button></div>}
             {!ebayConditionText(form).trim() && generatedConditionFromFacts(form) && <button className="ls-button secondary" type="button" onClick={() => setForm(current => ({ ...current, ebay: { ...(current.ebay || {}), conditionText: generatedConditionFromFacts(current) } }))}>Use recorded condition facts</button>}
+            <div className="ls-notice"><strong>Parcel & delivery plan</strong><p>These are planned values, not actual shipping costs. Verify the service and postage on eBay.</p></div>
+            <div className="ls-form"><PackagePlanFields form={form} change={set}/></div>
             <Field label="Shipping Notes" value={form.shippingNotes} onChange={change("shippingNotes")} hint="Photos are uploaded directly to eBay, not ResellIt." />
             <Fold label="Buyer Notes (public)" open={listingAdditionalNotesOpen} onToggle={onToggleListingAdditionalNotes}><Field label="Buyer Notes" value={form.buyerNotes} onChange={change("buyerNotes")} hint="Visible to buyers. Purchase, receipt and acquisition notes are private and stay in Purchase." /></Fold>
             <Fold label="Advanced / Language" open={listingLanguageOpen} onToggle={onToggleListingLanguage}><Select label="Language" value={normalizeListingLanguageValue(form)} onChange={e => setForm(current => ({ ...current, language: e.target.value, listingLanguage: languageLabel(e.target.value) }))}>{languageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Fold>

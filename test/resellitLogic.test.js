@@ -161,6 +161,7 @@ test("emptyItem and defaultItem schema shape remains stable", () => {
     "sourceName",
     "sourceLocation",
     "purchaseDate",
+    "purchaseYear",
     "purchasePrice",
     "hasReceipt",
     "receiptType",
@@ -234,6 +235,13 @@ test("emptyItem and defaultItem schema shape remains stable", () => {
     "defectsNotes",
     "testedStatus",
     "shippingNotes",
+    "packageWeightKg",
+    "packageLengthCm",
+    "packageWidthCm",
+    "packageHeightCm",
+    "plannedShippingService",
+    "plannedShippingCharge",
+    "itemSpecifics",
     "buyerNotes",
     "photoChecklist",
     "priceResearchLow",
@@ -1322,7 +1330,9 @@ test("Item Editor Phase 1 keeps physical facts while moving research and pricing
     assert.equal(conditionSection.includes(label), false, `${label} should not be in Condition & Testing`);
   }
   assert.match(studioSource, /label="Suggested Listing Price \(€\)"[^\n]*suggestedListingPrice/);
-  assert.match(studioSource, /label="Chosen Listing Price \(€\)"[^\n]*chosenListingPrice/);
+  assert.match(studioSource, /<ListingPriceFields form=\{form\} change=\{set\}\/>/);
+  const intakeDetailsSource = readFileSync(new URL("../src/components/item-editor/IntakeDetails.jsx", import.meta.url), "utf8");
+  assert.match(intakeDetailsSource, /"chosenListingPrice","Asking price \(EUR\)"/);
   assert.match(appSource, /Imported \/ Existing Research/);
   assert.match(appSource, /form\.researchNotes \|\| form\.priceResearchNotes/);
   assert.doesNotMatch(studioSource, /Translate DE|Translate EN|Open DeepL/);

@@ -7,7 +7,9 @@ import { buildFinanceFoundation, validateFinanceExpense } from "./financeFoundat
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
 import { EbayStudio } from "./components/item-editor/EbayStudio.jsx";
 import { StockIntake } from "./components/item-editor/StockIntake.jsx";
-import { newStockIntake, prepareStockIntake, parseIntakeMoney, validIntakeDate } from "./stockIntake.js";
+import { newStockIntake, prepareStockIntake, parseIntakeMoney, validIntakeDate, localDate } from "./stockIntake.js";
+import { validateIntakeDetails, cleanIntakeDetails } from "./intakeDetails.js";
+import { AcquisitionYearField } from "./components/item-editor/IntakeDetails.jsx";
 import { IncludedAccessoriesEditor } from "./components/item-editor/IncludedAccessoriesEditor.jsx";
 import { includedAccessoryNames } from "./includedAccessories.js";
 import { PurchaseInvoiceManager } from "./components/purchases/PurchaseInvoiceManager.jsx";
@@ -822,7 +824,7 @@ export default function ResellerItApp() {
   }
 
   function saveCurrentItem() {
-    const errors = [];
+    const errors = validateIntakeDetails(form,itemEditorBaseline,localDate());
     if (!form.name.trim()) errors.push("Enter an item name.");
     const amount = parseIntakeMoney(form.purchasePrice);
     const proofAmount = parseIntakeMoney(form.proofAmount);
@@ -836,6 +838,7 @@ export default function ResellerItApp() {
     const cleanLanguage = normalizeListingLanguageValue(form);
     const clean = {
       ...form,
+      ...cleanIntakeDetails(form,itemEditorBaseline),
       name: form.name.trim(),
       purchasePrice: form.purchasePrice !== itemEditorBaseline?.purchasePrice && amount.ok ? amount.value : form.purchasePrice,
       proofAmount: form.proofAmount !== itemEditorBaseline?.proofAmount && proofAmount.ok ? proofAmount.value : form.proofAmount,
@@ -1127,7 +1130,8 @@ export default function ResellerItApp() {
   }
 
   function updateItemField(id, field, value) {
-    persist(items.map((item) => (item.id === id ? { ...item, [field]: value } : item)));
+    if(field==="purchaseDate"&&!validIntakeDate(value)){setToastMessage("Enter a real acquisition date no later than today.");return;}
+    persist(items.map((item) => (item.id === id ? { ...item, [field]: value, ...(field==="purchaseDate"&&value?{purchaseYear:""}:{}) } : item)));
   }
 
   function updateItemFields(id, fields) {
@@ -2207,7 +2211,8 @@ export default function ResellerItApp() {
 
                 {activeWorkflowSection === "purchase" && (
                   <div className="grid gap-3 lg:grid-cols-2">
-                    <Input label="Purchase Date" type="date" value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })} />
+                    <Input label="Purchase Date" type="date" max={localDate()} value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value, ...(e.target.value?{purchaseYear:""}:{}) })} />
+                    <AcquisitionYearField form={form} change={(key,value)=>setForm(current=>({...current,[key]:value}))}/>
                     <Input label="Purchase Price (€)" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} />
                     <Select label="Source Type" value={form.sourceType} onChange={(e) => setForm({ ...form, sourceType: e.target.value })}><option value="">Unknown / not recorded</option><option>Flea market</option><option>Second-hand shop</option><option>Private seller</option><option>Online marketplace</option><option>Gift / inherited</option><option>Other</option></Select>
                     <Input label="Source / Seller" value={form.sourceName} onChange={(e) => setForm({ ...form, sourceName: e.target.value })} />
@@ -2329,7 +2334,8 @@ export default function ResellerItApp() {
               </Select>
               <Input label="Source / seller" value={form.sourceName} onChange={(e) => setForm({ ...form, sourceName: e.target.value })} placeholder="Shop or private seller" />
               <Input label="Location" value={form.sourceLocation} onChange={(e) => setForm({ ...form, sourceLocation: e.target.value })} placeholder="Landshut Flohmarkt" />
-              <Input label="Purchase date" type="date" value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value })} />
+              <Input label="Purchase date" type="date" max={localDate()} value={form.purchaseDate} onChange={(e) => setForm({ ...form, purchaseDate: e.target.value, ...(e.target.value?{purchaseYear:""}:{}) })} />
+              <AcquisitionYearField form={form} change={(key,value)=>setForm(current=>({...current,[key]:value}))}/>
               <Input label="Purchase price EUR" value={form.purchasePrice} onChange={(e) => setForm({ ...form, purchasePrice: e.target.value })} />
               <Select label="Receipt available" value={form.hasReceipt} onChange={(e) => setForm({ ...form, hasReceipt: e.target.value, receiptType: e.target.value === "Yes" ? "Shop receipt" : "Eigenbeleg needed" })}>
                 <option>Yes</option><option>No</option>

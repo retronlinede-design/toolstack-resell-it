@@ -113,6 +113,7 @@ export const emptyItem = {
   sourceName: "",
   sourceLocation: "",
   purchaseDate: CURRENT_DATE,
+  purchaseYear: "",
   purchasePrice: "",
   hasReceipt: "No",
   receiptType: "Eigenbeleg needed",
@@ -188,6 +189,13 @@ export const emptyItem = {
   defectsNotes: "",
   testedStatus: "Not specified",
   shippingNotes: "",
+  packageWeightKg: "",
+  packageLengthCm: "",
+  packageWidthCm: "",
+  packageHeightCm: "",
+  plannedShippingService: "",
+  plannedShippingCharge: "",
+  itemSpecifics: [],
   buyerNotes: "",
   photoChecklist: defaultPhotoChecklist,
   priceResearchLow: "",
@@ -475,6 +483,9 @@ export function normalizeItem(item) {
   next.minimumAcceptPrice = next.minimumAcceptPrice || "";
   next.researchConfidence = researchConfidenceOptions.includes(next.researchConfidence) ? next.researchConfidence : "low";
   next.buyerNotes = typeof next.buyerNotes === "string" ? next.buyerNotes : "";
+  if (!Array.isArray(next.itemSpecifics)) next.itemSpecifics = [];
+  // Avoid the historical default date when a year-only record is restored.
+  if (next.purchaseYear && !Object.hasOwn(migratedItem,"purchaseDate")) next.purchaseDate = "";
   next.generatedPlainDescription = next.generatedPlainDescription || next.descriptionText || "";
   next.generatedHtmlDescription = next.generatedHtmlDescription || next.htmlDescription || "";
   next.descriptionText = next.descriptionText || next.generatedPlainDescription || "";
