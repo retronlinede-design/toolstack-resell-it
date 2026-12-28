@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, ReceiptText, ShoppingCart, FileText, Euro, Download, Trash2, Edit3, Info, Search, ClipboardList, Truck, StickyNote, RotateCcw } from "lucide-react";
 import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
+import { FinanceWorkspace } from "./components/finance/FinanceWorkspace.jsx";
 import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
 import { buildFinanceFoundation, validateFinanceExpense } from "./financeFoundation.js";
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
@@ -382,10 +383,10 @@ function SectionHeader({ title, subtitle, count }) {
 
 function FinanceHeader({ title, subtitle, meta }) {
   return (
-    <div className="rounded-3xl border border-[#f0be45]/25 bg-[#fffdf8] p-4 shadow-[0_14px_34px_rgba(41,37,36,0.055)]">
+    <div className="rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
-          <div className="mb-3 h-1 w-14 rounded-full bg-[#f0be45]" />
+          <div className="mb-2 h-1 w-14 rounded-full bg-gradient-to-r from-[#b7412e] via-[#f0be45] to-[#1f9d99]" />
           <p className="text-xs font-semibold uppercase tracking-wide text-[#9b7411]">Finance</p>
           <h2 className="mt-1 text-xl font-semibold tracking-tight text-stone-950">{title}</h2>
           <p className="mt-1 text-sm leading-6 text-stone-600">{subtitle}</p>
@@ -2646,80 +2647,9 @@ export default function ResellerItApp() {
           </ModalDialog>
         )}
 
-        {activeTab === "finance" && (
-          <div className="grid gap-4">
-            <div className="grid gap-4 xl:grid-cols-2">
-              <section className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-950">Core Finance</h2>
-                    <p className="mt-1 text-xs text-neutral-500">Monthly, expense, purchase, and import work.</p>
-                  </div>
-                  <span className="rounded-full bg-lime-50 px-3 py-1 text-xs font-semibold text-lime-800">Active</span>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <button type="button" onClick={() => { setFinanceSection("thisMonth"); setActiveFinancePanel("monthly_closing"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "monthly_closing" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">Monthly Closing</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Month-end totals and checks.</p>
-                  </button>
-                  <button type="button" onClick={() => { setFinanceSection("reconciliation"); setActiveFinancePanel("expense_manager"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "expense_manager" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">Expense Manager</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Add and review expense records.</p>
-                  </button>
-                  <button type="button" onClick={() => { setPurchaseManagerInitialTransactionId(""); setPurchaseManagerOpen(true); }} className="rounded-2xl border border-[#f0be45]/30 bg-[#f0be45]/10 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#f0be45]/50 hover:shadow-sm">
-                    <p className="text-sm font-semibold text-neutral-950">Purchases & Invoices</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Open the existing purchase manager.</p>
-                  </button>
-                  <button type="button" onClick={() => { setFinanceSection("reconciliation"); setActiveFinancePanel("ebay_reconciliation"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "ebay_reconciliation" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">eBay Import & Review</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Import and review CSV report batches.</p>
-                  </button>
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-950">Review & Preparation</h2>
-                    <p className="mt-1 text-xs text-neutral-500">Data quality and year-end estimates.</p>
-                  </div>
-                  <span className="rounded-full bg-lime-50 px-3 py-1 text-xs font-semibold text-lime-800">Active</span>
-                </div>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <button type="button" onClick={() => { setFinanceSection("taxRecords"); setActiveFinancePanel("tax_records"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "tax_records" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">Financial Data Issues</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Review missing documents, unreconciled purchases, sales gaps, and expense record issues.</p>
-                  </button>
-                  <button type="button" onClick={() => { setFinanceSection("yearEnd"); setActiveFinancePanel("year_end"); }} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeFinancePanel === "year_end" ? "border-[#f0be45]/60 bg-[#f0be45]/20" : "border-[#f0be45]/30 bg-[#f0be45]/10 hover:border-[#f0be45]/50"}`}>
-                    <p className="text-sm font-semibold text-neutral-950">Annual Finance Review</p>
-                    <p className="mt-1 text-xs leading-5 text-neutral-600">Report-backed totals, classifications and recorded item margins.</p>
-                  </button>
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-neutral-200 bg-stone-50 p-4 xl:col-span-2">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-700">Planned</h2>
-                    <p className="mt-1 text-xs text-neutral-500">Future finance outputs and matching tools.</p>
-                  </div>
-                  <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Disabled</span>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {[
-                    ["Profit Report", "Detailed reporting."],
-                    ["Accountant Export", "Accountant-ready package."],
-                    ["Payout Matching", "Match platform payouts."],
-                  ].map(([label, description]) => (
-                    <button key={label} type="button" disabled title={description} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-left opacity-70">
-                      <p className="text-xs font-semibold text-stone-600">{label}</p>
-                    </button>
-                  ))}
-                </div>
-              </section>
-            </div>
-          </div>
-        )}
+        {activeTab === "finance" && <FinanceWorkspace model={dashboard} activePanel={activeFinancePanel} onPanel={openDashboardFinance} onOverview={()=>setActiveFinancePanel(null)}
+          onPurchase={()=>{setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} purchaseCount={purchaseTransactions.length}
+          openChecks={purchaseFinanceDiagnostics.integrityIssueCount + purchaseCostIssues.length + salesIssueCount + taxRecordQueues.expensesWithoutReceiptNote.length + taxRecordQueues.missingProof.length}/>}
 
         {purchaseManagerOpen && (
           <PurchaseInvoiceManager
@@ -3206,7 +3136,7 @@ export default function ResellerItApp() {
           {activeTab === "finance" && activeFinancePanel === "ebay_reconciliation" && (
             <div ref={financePanelRef} className="grid gap-5">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
+                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button>
               </div>
               <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle="Import and reconcile eBay orders, payments, fees and shipping labels." meta={`${ebayImportBatches.filter(b=>b.nativeKind!==LISTING_REPORT_KIND).length} imported sales batches`} />
               <NativeEbayImport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onStage={({batch,records}) => persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,[...records,...normalizedEbayRecords],ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={selections => { const result=approveNativeOrders({records:normalizedEbayRecords,items,selections}); return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles); }} />
@@ -3352,7 +3282,7 @@ export default function ResellerItApp() {
 
           {activeTab === "finance" && activeFinancePanel === "tax_records" && (
             <div ref={financePanelRef} className="grid gap-5">
-              <div className="flex justify-end"><button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button></div>
+              <div className="flex justify-end"><button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button></div>
               <FinanceHeader title={financeSectionDetails.taxRecords[0]} subtitle={financeSectionDetails.taxRecords[1]} meta={`${purchaseFinanceDiagnostics.integrityIssueCount + purchaseCostIssues.length + salesIssueCount + taxRecordQueues.expensesWithoutReceiptNote.length + taxRecordQueues.missingProof.length} open checks`} />
 
               <section className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
@@ -3636,7 +3566,7 @@ export default function ResellerItApp() {
           {activeTab === "finance" && activeFinancePanel === "monthly_closing" && (
             <div ref={financePanelRef} id="monthly-closing-summary" className="grid gap-5 print:block">
               <div className="flex justify-end print:hidden">
-                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
+                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button>
               </div>
               <FinanceHeader title={`Monthly Closing — ${monthLabel(closingMonth)}`} subtitle="Selected-month reseller activity and estimated performance." meta={closingMonth} />
 
@@ -3702,7 +3632,7 @@ export default function ResellerItApp() {
           {activeTab === "finance" && activeFinancePanel === "expense_manager" && (
             <div ref={financePanelRef} className="grid gap-3">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
+                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button>
               </div>
               <ExpenseManager
               expenseForm={expenseForm}
@@ -3735,7 +3665,7 @@ export default function ResellerItApp() {
           {activeTab === "finance" && activeFinancePanel === "year_end" && (
             <div ref={financePanelRef} className="grid gap-5">
               <div className="flex justify-end">
-                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
+                <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button>
               </div>
               <FinanceHeader title="Annual Finance Review" subtitle={financeSectionDetails.yearEnd[1]} meta={String(financeYear)} />
               <div className="rounded-2xl border border-[#dccbb5] bg-white p-3">

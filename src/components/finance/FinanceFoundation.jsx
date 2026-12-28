@@ -2,8 +2,8 @@ import { useState } from "react";
 
 const fmt=c=>new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(c/100);
 const names={private:"Private",business:"Business",review:"Review / other",mixed:"Mixed"};
-const card="rounded-2xl border border-[#dccbb5] bg-[#fffaf0] p-4";
-function Metric({label,value,detail}){return <div className={card}><p className="text-xs font-bold uppercase tracking-wide text-[#71563e]">{label}</p><p className="mt-1 text-2xl font-bold text-[#302016]">{value}</p>{detail&&<p className="mt-1 text-xs text-[#71563e]">{detail}</p>}</div>}
+const card="min-w-0 rounded-xl border border-[#ddcdb5] bg-[#fffdf8] p-3 shadow-sm";
+function Metric({label,value,detail}){return <div className={card}><p className="text-[10px] font-bold uppercase tracking-[.12em] text-[#81674f]">{label}</p><p className="mt-1 text-[22px] font-extrabold tabular-nums text-[#247e77]">{value}</p>{detail&&<p className="mt-1 text-xs text-[#71563e]">{detail}</p>}</div>}
 function Line({label,value}){return <div className="flex justify-between gap-3 border-b border-[#e9dccb] py-2 text-sm"><span>{label}</span><strong className="whitespace-nowrap">{value}</strong></div>}
 export function FinanceFoundation({summary,onOpenImport,onOpenExpenses,showDetails=true}){
   const [detail,setDetail]=useState("orders");
@@ -11,8 +11,8 @@ export function FinanceFoundation({summary,onOpenImport,onOpenExpenses,showDetai
   const hasOrders=report.orderCount>0, hasPayouts=report.payoutCount>0;
   const sourced=n=>hasOrders?fmt(n):"—";
   const remaining=report.missingFees+report.missingLabels+report.excludedOrders;
-  return <section className="grid gap-4 text-[#33251a]">
-    <div className="rounded-3xl border border-[#dccbb5] bg-[#f7ecdb] p-5">
+  return <section className="grid min-w-0 gap-3 text-[#33251a]">
+    <div className="rounded-2xl border border-[#ddcdb5] bg-[#f7ecdb] p-4 shadow-sm">
       <p className="text-xs font-bold uppercase tracking-[.15em] text-[#a85327]">Record sources separated · {summary.period}</p>
       <h2 className="mt-2 text-xl font-bold">Finance position</h2>
       <p className="mt-1 text-sm text-[#71563e]">Report-backed sales, recorded item costs and payouts are separate. No final tax profit or available bank balance is inferred.</p>

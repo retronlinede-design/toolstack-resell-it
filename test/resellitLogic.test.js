@@ -1101,35 +1101,31 @@ test("Tools Hub uses tile-driven panels without rendering the generic item list"
   assert.match(modalSource, /previouslyFocused\.focus\(\)/);
 });
 
-test("Finance Hub uses tile-driven panels without rendering finance detail content by default", () => {
+test("Finance workspace routes to existing panels without rendering finance detail by default", () => {
   const source = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-
+  const hub = readFileSync(new URL("../src/components/finance/FinanceWorkspace.jsx", import.meta.url), "utf8");
   assert.match(source, /const \[activeFinancePanel, setActiveFinancePanel\] = useState\(null\);/);
   assert.match(source, /const financePanelRef = useRef\(null\);/);
   assert.match(source, /financePanelRef\.current\?\.scrollIntoView\(\{ behavior: "smooth", block: "start" \}\);/);
-  assert.match(source, /Review monthly performance, expenses, purchase records, imported platform data, and preparation issues\./);
-  assert.match(source, /setActiveFinancePanel\("monthly_closing"\)/);
-  assert.match(source, /setActiveFinancePanel\("expense_manager"\)/);
-  assert.match(source, /setActiveFinancePanel\("ebay_reconciliation"\)/);
-  assert.match(source, /setActiveFinancePanel\("tax_records"\)/);
-  assert.match(source, /setActiveFinancePanel\("year_end"\)/);
-  assert.match(source, />Purchases & Invoices</);
-  assert.match(source, />Financial Data Issues</);
-  assert.match(source, />eBay Import & Review</);
-  assert.match(source, />Annual Finance Review</);
+  assert.match(source, /<FinanceWorkspace model=\{dashboard\} activePanel=\{activeFinancePanel\} onPanel=\{openDashboardFinance\}/);
+  for(const [section,panel] of [["thisMonth","monthly_closing"],["expenses","expense_manager"],["reconciliation","ebay_reconciliation"],["taxRecords","tax_records"],["yearEnd","year_end"]]){
+    assert.ok(source.includes(section+': "'+panel+'"'));
+    assert.ok(hub.includes('"'+section+'"'));
+    assert.ok(source.includes('activeFinancePanel === "'+panel+'"'));
+  }
+  assert.match(hub, /!activePanel&&/);
+  assert.match(hub, /Purchases &amp; Invoices/);
+  assert.match(hub, /Financial Data Issues/);
+  assert.match(hub, /eBay Import & Review/);
+  assert.match(hub, /Annual Finance Review/);
   assert.doesNotMatch(source, />Export Monthly JSON</);
   assert.match(source, /onClick=\{exportMonthlyClosingJson\}/);
-  assert.match(source, /activeFinancePanel === "monthly_closing"/);
-  assert.match(source, /activeFinancePanel === "expense_manager"/);
-  assert.match(source, /activeFinancePanel === "ebay_reconciliation"/);
-  assert.match(source, /activeFinancePanel === "tax_records"/);
   assert.equal(source.match(/activeTab === "finance" && activeFinancePanel === "tax_records"/g)?.length, 1);
-  assert.match(source, /activeFinancePanel === "year_end"/);
-  assert.match(source, /onClick=\{\(\) => setActiveFinancePanel\(null\)\}[^>]*>Close<\/button>/);
+  assert.match(source, /onClick=\{\(\) => setActiveFinancePanel\(null\)\}[^>]*>Back to Finance<\/button>/);
   assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered\.map/);
-  assert.match(source, /Profit Report/);
-  assert.match(source, /Accountant Export/);
-  assert.match(source, /Payout Matching/);
+  assert.match(hub, /Profit report/i);
+  assert.match(hub, /Accountant \/ tax preparation export/i);
+  assert.match(hub, /Payout matching/i);
   assert.match(source, /<ExpenseManager/);
   assert.doesNotMatch(source, /const financeSections =/);
   assert.doesNotMatch(source, /financeSections\.map/);

@@ -44,7 +44,7 @@ export function NativeEbayImport({items,records,batches,onStage,onApprove}){
   function mark(r,checked){const p=rowPlan(r);setSelections(old=>{const n={...old};if(!checked||!p)delete n[r.id];else n[r.id]={recordId:r.id,itemId:p.selected.id,expectedBefore:p.before};return n;});}
   function apply(){setError("");const chosen=Object.values(selections);if(!chosen.length)return;if(!window.confirm("Apply the "+chosen.length+" individually reviewed eBay sale records to this workspace? Existing non-sale item data and unmatched records remain unchanged."))return;
     try{if(onApprove(chosen)){setSelections({});setMessage(chosen.length+" sales applied. Original report references and before/after fields retained.");}else setError("Could not save approved changes.");}catch(e){setError(e.message);}}
-  return <section className="rounded-3xl border-2 border-[#b7412e]/25 bg-[#fffdf8] p-4 shadow-sm">
+  return <section className="rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
     <p className="text-xs font-bold uppercase tracking-wider text-[#b7412e]">Native eBay reporting · Germany</p><h2 className="text-xl font-semibold">Import orders + payment transactions</h2>
     <p className="mt-1 text-sm text-stone-600">Download Alle Bestellungen and Transaktionsbericht for the same period. Original CSV files stay on your computer; only necessary order and accounting fields plus source fingerprints are stored.</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">{[["orders","Orders CSV (Alle Bestellungen)",orders],["payments","Payment CSV (Transaktionsbericht)",payments]].map(([k,label,data])=><label key={k} className={box}><span className="text-sm font-bold">{label}</span><input aria-label={label} type="file" accept=".csv,text/csv" disabled={busy} onChange={e=>load(e,k)} className="mt-2 block w-full text-sm"/>{data&&<p className="mt-2 break-all text-xs text-green-800">{data.source.name} · {data.rows.length} valid rows</p>}</label>)}</div>
@@ -66,4 +66,3 @@ export function NativeEbayImport({items,records,batches,onStage,onApprove}){
     </div>}
   </section>;
 }
-
