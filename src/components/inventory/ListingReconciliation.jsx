@@ -3,7 +3,7 @@ import {createListingBatch,parseListingReport,listingPatch,beforeListingPatch,li
 import {readWorkflow} from '../../stockWorkflow.js';
 const money=c=>c==null?'Not recorded':(c/100).toLocaleString('de-DE',{style:'currency',currency:'EUR'});
 const action='inline-flex w-fit items-center rounded-lg border border-[#bc9c78] bg-[#fffaf0] px-3 py-2 text-xs font-bold text-[#3b2b20] hover:bg-[#f1e4c9] disabled:opacity-40';
-const primary=action+' bg-[#b74731] text-white border-[#b74731] hover:bg-[#96392a]';
+const primary='inline-flex w-fit items-center rounded-lg border border-[#b74731] bg-[#b74731] px-3 py-2 text-xs font-bold text-white hover:bg-[#96392a] disabled:border-stone-300 disabled:bg-stone-100 disabled:text-stone-500';
 const panel='rounded-xl border border-[#ddcdb5] bg-white p-3';
 const localTime=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);};
 async function readFile(file,kind){if(file.size>5*1024*1024)throw Error('Listing CSV exceeds 5 MB; split or review it first.');const bytes=await file.arrayBuffer();const sha256=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');return {source:{name:file.name,sha256},rows:parseListingReport(new TextDecoder('utf-8',{fatal:true}).decode(bytes),kind)};}
