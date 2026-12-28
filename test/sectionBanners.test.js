@@ -21,3 +21,14 @@ test("All section pages retain the dashboard width and reserved scrollbar gutter
   assert.match(read("App.jsx"), /mx-auto grid w-full min-w-0 max-w-\[1680px\] grid-cols-\[minmax\(0,1fr\)\]/);
   assert.match(read("App.jsx"), /<main className="w-full min-w-0/);
 });
+
+test("Banner text is contained and wraps; all header controls use one action design",()=>{
+ const banner=read("components/shared/WorkspaceBanner.jsx"),css=read("components/shared/WorkspaceBanner.css");
+ assert.match(css,/container: workspace-banner \/ inline-size/);
+ assert.match(css,/overflow-wrap: anywhere/);
+ assert.match(css,/grid-template-columns: minmax\(0, 1fr\)/);
+ assert.match(css,/repeat\(4, minmax\(0, 172px\)\)/);
+ assert.match(banner,/resellit-banner-text/);
+ assert.match(banner,/resellit-banner-actions/);
+ for(const name of ["inventory/DashboardWorkspace.jsx","inventory/WorkflowWorkspace.jsx","inventory/ListingReconciliation.jsx","finance/FinanceWorkspace.jsx","tools/Toolbox.jsx"]){const src=read("components/"+name);const hero=src.match(/<WorkspaceBanner [\s\S]*?<\/WorkspaceBanner>/)?.[0];assert.ok(hero?.includes("<BannerAction"),name);assert.doesNotMatch(hero,/<button |<Button |<Action /);}
+});

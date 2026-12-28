@@ -1,3 +1,5 @@
+import "./WorkspaceBanner.css";
+
 const themes = {
   dashboard: { background: "#42271f", accent: "#f0be45", stripe: "linear-gradient(90deg,#b7412e,#f0be45,#1f9d99)" },
   stock: { background: "#702f28", accent: "#f7b7a5", stripe: "#b7412e" },
@@ -6,17 +8,24 @@ const themes = {
   tools: { background: "#20585c", accent: "#b8eee7", stripe: "#1f9d99" },
 };
 
+export function BannerAction({ children, icon: Icon, primary = false, onClick, title }) {
+  return <button type="button" className={"resellit-banner-action"+(primary?" resellit-banner-primary":"")} onClick={onClick} title={title}>
+    {Icon && <Icon size={16} aria-hidden="true"/>}
+    <span>{children}</span>
+  </button>;
+}
+
 export function WorkspaceBanner({ section, eyebrow, title, description, children }) {
   const theme = themes[section] || themes.dashboard;
-  return <header data-workspace-banner={section} className="min-w-0 overflow-hidden rounded-2xl border border-black/15 text-[#fff7e6] shadow-md" style={{ backgroundColor: theme.background }}>
+  return <header data-workspace-banner={section} className="resellit-workspace-banner rounded-2xl border border-black/15 text-[#fff7e6] shadow-md" style={{ backgroundColor: theme.background }}>
     <div aria-hidden="true" className="h-1.5" style={{background: theme.stripe}}/>
-    <div className="flex flex-wrap items-start justify-between gap-3 p-4 sm:p-5">
-      <div className="min-w-0 flex-1 basis-64">
-        <p className="text-[10px] font-bold uppercase tracking-[.2em]" style={{color:theme.accent}}>ResellIt · {eyebrow}</p>
-        <h1 className="mt-1 text-2xl font-extrabold leading-tight">{title}</h1>
-        {description && <p className="mt-1 max-w-xl text-xs leading-5 text-[#fff7e6]/90">{description}</p>}
+    <div className="resellit-banner-body">
+      <div className="resellit-banner-text">
+        <p className="resellit-banner-eyebrow" style={{color:theme.accent}}>ResellIt · {eyebrow}</p>
+        <h1 className="resellit-banner-title">{title}</h1>
+        {description && <p className="resellit-banner-description">{description}</p>}
       </div>
-      {children && <div className="flex min-w-0 flex-wrap items-start gap-2">{children}</div>}
+      {children && <div className="resellit-banner-actions">{children}</div>}
     </div>
   </header>;
 }

@@ -1,13 +1,10 @@
-import { WorkspaceBanner } from "../shared/WorkspaceBanner.jsx";
+import { WorkspaceBanner, BannerAction } from "../shared/WorkspaceBanner.jsx";
 import { ArrowRight, Plus, ShoppingCart, Euro, ClipboardList } from "lucide-react";
 
 const money=c=>c===null||c===undefined?"—":new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(c/100);
 const panel="min-w-0 overflow-hidden rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] shadow-sm";
 const label="text-[10px] font-bold uppercase tracking-[.12em] text-[#81674f]";
 function Arrow(){return <ArrowRight size={14} aria-hidden="true" className="shrink-0"/>}
-function Action({name,detail,onClick,icon:Icon,primary=false}){
-  return <button type="button" onClick={onClick} title={detail} className={"inline-flex w-fit flex-none items-center gap-2 rounded-lg border px-3 py-2 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#27817b] "+(primary?"border-[#a5462a] bg-[#b74731] text-white":"border-[#ddcdb5] bg-[#fffaf0] text-[#39271c]")}>{Icon&&<Icon size={15} aria-hidden="true" className="shrink-0"/>}<span className="whitespace-nowrap text-xs font-bold">{name}</span></button>
-}
 function Metric({name,value,note,onClick,tone=""}){
   const inner=<><p className={label}>{name}</p><p className={"mt-1 text-[22px] font-extrabold leading-tight tabular-nums "+tone}>{value}</p><p className="mt-1 text-[11px] leading-4 text-[#786553]">{note}</p></>;
   const style="min-w-0 rounded-xl border border-[#e4d7c5] bg-[#fffaf0] p-3 text-left";
@@ -41,7 +38,7 @@ export function DashboardWorkspace({model,onAdd,onGpt,onStock,onSales,onFinance,
   const stock=(key)=>()=>onStock(key);
   const sales=(key)=>()=>onSales(key);
   return <div className="grid min-w-0 gap-4" data-testid="dashboard-command-center">
-    <WorkspaceBanner section="dashboard" eyebrow="daily control" title="Dashboard" description="Track earnings, work the stock you have, and keep source records in order."><Action name="Add stock" detail="Start a new record" icon={Plus} primary onClick={onAdd}/><Action name="Import GPT item" detail="Prepare a listing" icon={ClipboardList} onClick={onGpt}/><Action name="Sales" detail="Orders and dispatch" icon={ShoppingCart} onClick={sales("orders")}/><Action name="Finance" detail="Annual review" icon={Euro} onClick={()=>onFinance("yearEnd")}/></WorkspaceBanner>
+    <WorkspaceBanner section="dashboard" eyebrow="daily control" title="Dashboard" description="Track earnings, work the stock you have, and keep source records in order."><BannerAction icon={Plus} primary onClick={onAdd}>Add stock</BannerAction><BannerAction icon={ClipboardList} onClick={onGpt}>Import GPT item</BannerAction><BannerAction icon={ShoppingCart} onClick={sales("orders")}>Sales</BannerAction><BannerAction icon={Euro} onClick={()=>onFinance("yearEnd")}>Finance</BannerAction></WorkspaceBanner>
     <section className={panel+" p-4"}><SectionHead step="01 · Income" title="Sales performance" detail="Imported eBay report coverage, not bank balance or taxable profit." action="Open Finance" onAction={()=>onFinance("yearEnd")}/><div className="grid gap-3 lg:grid-cols-2"><IncomePeriod name="This month" scope={model.month} summary={model.monthly} onOpen={()=>onFinance("thisMonth")}/><IncomePeriod name="This year" scope={model.year} summary={a} onOpen={()=>onFinance("yearEnd")}/></div></section>
     <section className={panel+" p-4"}><SectionHead step="02 · Inventory" title="Stock to sell" detail={s.inventory+" inventory records in total · "+s.collection+" collection · physical possession not inferred"} action="Open Stock Control" onAction={stock("unsold")}/>
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">

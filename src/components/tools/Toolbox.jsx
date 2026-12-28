@@ -1,4 +1,4 @@
-import { WorkspaceBanner } from "../shared/WorkspaceBanner.jsx";
+import { WorkspaceBanner, BannerAction } from "../shared/WorkspaceBanner.jsx";
 import { ArrowRight, ClipboardList, Download, Euro, FileText, Info, Package, ReceiptText, Search, ShoppingCart, Truck, Wrench } from "lucide-react";
 
 const titleClass="text-[10px] font-bold uppercase tracking-[.13em] text-[#81674f]";
@@ -22,10 +22,7 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
  const s=dashboard.stock, v=dashboard.sales;
  const complianceCount=complianceSummary.incomplete+complianceSummary.needsEigenbeleg;
  return <div data-testid="reseller-toolbox" className="grid min-w-0 gap-3">
-   <WorkspaceBanner section="tools" eyebrow="operations" title="Seller’s Toolbox" description="Work directly with your stock and report data. Shortcuts open the same records, not another database."><div className="grid grid-cols-2 gap-2 text-center">
-       <div className="min-w-20 rounded-lg border border-white/20 bg-white/10 px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#f0be45]">{s.drafts}</p><p className="text-[10px] text-[#f1deca]">Drafts</p></div>
-       <div className="min-w-20 rounded-lg border border-white/20 bg-white/10 px-3 py-2"><p className="text-xl font-extrabold tabular-nums text-[#97d5cb]">{batchCount}</p><p className="text-[10px] text-[#f1deca]">Report batches</p></div>
-     </div></WorkspaceBanner>
+   <WorkspaceBanner section="tools" eyebrow="operations" title="Seller’s Toolbox" description="Work directly with your stock and report data. Shortcuts open the same records, not another database."><BannerAction primary icon={ClipboardList} onClick={()=>onStock("draft")}>Drafts ({s.drafts})</BannerAction><BannerAction icon={Download} onClick={()=>onFinance("reconciliation")}>Report batches ({batchCount})</BannerAction></WorkspaceBanner>
    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
      <Group number="01 · Sell" title="eBay & listing tools" detail="Prepare listings, compare marketplace records and reconcile sales.">
        <Tool name="AI-assisted Complete Intake" detail="Review one complete AI-prepared stock package." icon={Package} expanded={activeToolPanel==="complete_intake"} controls="tools-panel-complete-intake" onClick={()=>onPanel("complete_intake")}/>
