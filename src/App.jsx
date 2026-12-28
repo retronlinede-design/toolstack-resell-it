@@ -24,6 +24,7 @@ import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx"
 import { ListingReconciliation } from "./components/inventory/ListingReconciliation.jsx";
 import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
+import { Toolbox } from "./components/tools/Toolbox.jsx";
 import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
 import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
@@ -236,7 +237,7 @@ const modules = [
   ["stock", "Stock Control", "bg-[#b7412e]", "text-[#b7412e]", "text-[#fff7e8]", "border-[#b7412e]/45 bg-[#b7412e]/18", "hover:border-[#b7412e]/40 hover:bg-[#b7412e]/12", "Track purchased stock, current status, sale outcome, and source records."],
   ["sales", "Sales", "bg-[#e06b2c]", "text-[#e06b2c]", "text-[#fff7e8]", "border-[#e06b2c]/45 bg-[#e06b2c]/18", "hover:border-[#e06b2c]/40 hover:bg-[#e06b2c]/12", "Track sold items, profits, returns, refunds, and sales activity."],
   ["finance", "Finance", "bg-[#f0be45]", "text-[#b88918]", "text-[#fff7e8]", "border-[#f0be45]/45 bg-[#f0be45]/16", "hover:border-[#f0be45]/45 hover:bg-[#f0be45]/12", "Review monthly performance, expenses, purchase records, imported platform data, and preparation issues."],
-  ["tools", "Tools", "bg-[#1f9d99]", "text-[#1f9d99]", "text-[#fff7e8]", "border-[#1f9d99]/45 bg-[#1f9d99]/18", "hover:border-[#1f9d99]/40 hover:bg-[#1f9d99]/12", "Manage backups, reports, listing helpers, issue checks, and app utilities."],
+  ["tools", "Toolbox", "bg-[#1f9d99]", "text-[#1f9d99]", "text-[#fff7e8]", "border-[#1f9d99]/45 bg-[#1f9d99]/18", "hover:border-[#1f9d99]/40 hover:bg-[#1f9d99]/12", "Manage backups, reports, listing helpers, issue checks, and app utilities."],
 ];
 const stockSectionDetails = {
   needsAttention: ["Needs Attention", "Items missing acquisition details, proof, classification review, or listing preparation."],
@@ -1948,7 +1949,7 @@ export default function ResellerItApp() {
         </aside>
 
         <main className="min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
-          <div className={`premium-panel overflow-hidden rounded-3xl border border-[#eadfce] bg-[#fffaf0] shadow-sm ${["stock","sales"].includes(activeTab)?"hidden":""}`}>
+          <div className={`premium-panel overflow-hidden rounded-3xl border border-[#eadfce] bg-[#fffaf0] shadow-sm ${["stock","sales","tools"].includes(activeTab)?"hidden":""}`}>
             {activeTab === "dashboard" ? (
               <div className="flex h-2">
                 <div className="flex-1 bg-[#b7412e]" />
@@ -3742,113 +3743,16 @@ export default function ResellerItApp() {
 
           {activeTab === "tools" && (
             <div className="grid gap-4">
-              <div className="grid gap-4 xl:grid-cols-2">
-                <section className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-950">Issues & Diagnostics</h2>
-                      <p className="mt-1 text-xs text-neutral-500">Data quality and consistency checks.</p>
-                    </div>
-                    <span className="rounded-full bg-lime-50 px-3 py-1 text-xs font-semibold text-lime-800">Active</span>
-                  </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <button type="button" aria-expanded={activeToolPanel === "compliance_center"} aria-controls="tools-panel-compliance-center" onClick={() => setActiveToolPanel("compliance_center")} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeToolPanel === "compliance_center" ? "border-[#1f9d99]/50 bg-[#1f9d99]/15" : "border-[#1f9d99]/25 bg-[#1f9d99]/8 hover:border-[#1f9d99]/40"}`}>
-                      <p className="text-sm font-semibold text-neutral-950">Compliance Center</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-600">Review item readiness queues.</p>
-                    </button>
-                    <button type="button" aria-expanded={activeToolPanel === "canonical_field_audit"} aria-controls="tools-panel-canonical-field-audit" onClick={() => setActiveToolPanel("canonical_field_audit")} className={`rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:shadow-sm ${activeToolPanel === "canonical_field_audit" ? "border-[#1f9d99]/50 bg-[#1f9d99]/15" : "border-[#1f9d99]/25 bg-[#1f9d99]/8 hover:border-[#1f9d99]/40"}`}>
-                      <p className="text-sm font-semibold text-neutral-950">Canonical Field Audit</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-600">Inspect legacy and canonical field conflicts without changing data.</p>
-                    </button>
-                  </div>
-                </section>
-
-                <section className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-950">eBay Listing</h2>
-                      <p className="mt-1 text-xs text-neutral-500">Listing and import work queues.</p>
-                    </div>
-                    <span className="rounded-full bg-lime-50 px-3 py-1 text-xs font-semibold text-lime-800">Active</span>
-                  </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <button type="button" onClick={() => { setActiveToolPanel(null); openStockQueue("needsAttention", "Needs Listing Preparation"); }} className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-left transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-100 hover:shadow-sm">
-                      <p className="text-sm font-semibold text-orange-950">Open Listing Queue</p>
-                      <p className="mt-1 text-xs leading-5 text-orange-900/75">Show items that need listing preparation.</p>
-                    </button>
-                    <button type="button" onClick={() => { setActiveToolPanel(null); openFinanceQueue("reconciliation"); }} className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-left transition hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-100 hover:shadow-sm">
-                      <p className="text-sm font-semibold text-orange-950">Open eBay Import & Review</p>
-                      <p className="mt-1 text-xs leading-5 text-orange-900/75">Open existing CSV import tools.</p>
-                    </button>
-                  </div>
-                </section>
-
-                <section className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-950">Help & Information</h2>
-                      <p className="mt-1 text-xs text-neutral-500">App information and guidance.</p>
-                    </div>
-                    <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Available</span>
-                  </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <button type="button" onClick={() => { setActiveToolPanel(null); setActiveToolInfoModal("app_info"); }} className="rounded-2xl border border-[#1f9d99]/25 bg-[#1f9d99]/8 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#1f9d99]/40 hover:shadow-sm">
-                      <p className="text-sm font-semibold text-neutral-950">App Info</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-600">Storage and sync status.</p>
-                    </button>
-                    <button type="button" onClick={() => { setActiveToolPanel(null); setActiveToolInfoModal("help"); }} className="rounded-2xl border border-[#1f9d99]/25 bg-[#1f9d99]/8 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#1f9d99]/40 hover:shadow-sm">
-                      <p className="text-sm font-semibold text-neutral-950">Help Guide</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-600">Workflow guide.</p>
-                    </button>
-                    <button type="button" onClick={() => { setActiveToolPanel(null); setActiveToolInfoModal("backup_instructions"); }} className="rounded-2xl border border-[#1f9d99]/25 bg-[#1f9d99]/8 p-4 text-left transition hover:-translate-y-0.5 hover:border-[#1f9d99]/40 hover:shadow-sm">
-                      <p className="text-sm font-semibold text-neutral-950">Backup Instructions</p>
-                      <p className="mt-1 text-xs leading-5 text-neutral-600">Backup and restore notes.</p>
-                    </button>
-                  </div>
-                </section>
-
-                <section className="rounded-3xl border border-neutral-200 bg-stone-50 p-4 xl:col-span-2">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <h2 className="text-sm font-semibold uppercase tracking-wide text-neutral-700">Planned</h2>
-                      <p className="mt-1 text-xs text-neutral-500">Future reports, exports, and reusable templates.</p>
-                    </div>
-                    <span className="rounded-full bg-stone-100 px-3 py-1 text-xs font-semibold text-stone-600">Disabled</span>
-                  </div>
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-600">Reports</h3>
-                      <div className="mt-2 grid gap-3 sm:grid-cols-3">
-                        {[
-                          ["Monthly Report", "Month-end overview."],
-                          ["Tax Export Package", "Accountant-ready bundle."],
-                          ["Profit Summary", "Sales and cost summary."],
-                        ].map(([label, description]) => (
-                          <button key={label} type="button" disabled className="rounded-2xl border border-stone-200 bg-white p-4 text-left opacity-75">
-                            <p className="text-sm font-semibold text-stone-700">{label}</p>
-                            <p className="mt-1 text-xs leading-5 text-stone-500">{description}</p>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-600">Templates</h3>
-                      <div className="mt-2 grid gap-3 sm:grid-cols-3">
-                        {[
-                          ["Listing Templates", "Reusable listing structures."],
-                          ["Condition Text Templates", "Saved condition wording."],
-                          ["Eigenbeleg Text Templates", "Reusable self-receipt text."],
-                        ].map(([label, description]) => (
-                          <button key={label} type="button" disabled className="rounded-2xl border border-stone-200 bg-white p-4 text-left opacity-75">
-                            <p className="text-sm font-semibold text-stone-700">{label}</p>
-                            <p className="mt-1 text-xs leading-5 text-stone-500">{description}</p>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </section>
-              </div>
+              <Toolbox dashboard={dashboard} complianceSummary={complianceSummary} activeToolPanel={activeToolPanel} batchCount={ebayImportBatches.length}
+                onPanel={key=>{setActiveToolInfoModal(null);setActiveToolPanel(key);}}
+                onStock={key=>{setActiveToolPanel(null);openDashboardStock(key);}}
+                onSales={key=>{setActiveToolPanel(null);openDashboardSales(key);}}
+                onFinance={key=>{setActiveToolPanel(null);openDashboardFinance(key);}}
+                onListingReconciliation={()=>{setActiveToolPanel(null);openStockQueue("all");setListingReconciliationOpen(true);}}
+                onGpt={()=>{setActiveToolPanel(null);openGptItemImport();}}
+                onPurchase={()=>{setActiveToolPanel(null);setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}}
+                onInfo={key=>{setActiveToolPanel(null);setActiveToolInfoModal(key);}} onExport={exportJson}
+              />
 
               {activeToolPanel && (
                 <section ref={toolPanelRef} className="rounded-3xl border border-[#1f9d99]/25 bg-white p-5 shadow-sm">
@@ -3858,12 +3762,13 @@ export default function ResellerItApp() {
                       {activeToolPanel === "compliance_center" && (
                         <>
                           <h2 id="tools-panel-compliance-center" className="mt-1 text-lg font-semibold text-neutral-950">Compliance Center</h2>
+                          <p className="mt-2 text-sm leading-5 text-stone-600">These are operational record-readiness checks based on recorded seller classifications. They are not a determination of tax obligations or private seller eligibility. Outside this check means only that the current readiness rule does not apply.</p>
                           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                             {[
                               ["Ready", complianceSummary.ready],
                               ["Incomplete", complianceSummary.incomplete],
                               ["Needs Eigenbeleg", complianceSummary.needsEigenbeleg],
-                              ["Not applicable", complianceSummary.notApplicable],
+                              ["Outside current check", complianceSummary.notApplicable],
                             ].map(([label, value]) => (
                               <div key={label} className="rounded-2xl bg-stone-50 p-3">
                                 <p className="text-xs font-semibold text-stone-500">{label}</p>
@@ -4003,10 +3908,10 @@ export default function ResellerItApp() {
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       {[
                         ["Getting Started", "Create or import an item in Stock Control, complete its details and listing preparation, then use Sales and Finance to review activity and records."],
-                        ["Stock Control", "Create Draft items, review and complete their details, filter the Stock Register, and prepare listing content. Import GPT Item can also create a Draft from a pasted ResellIt Listing Package."],
-                        ["Sales", "Use Sales Activity to review sold, completed, and returned items. Sales Review highlights data gaps and profit checks, while Platform Data covers imported marketplace activity."],
+                        ["Stock Control", "Use Add Stock to capture product identity, condition, acquisition, proof, and a parcel and pricing plan. Save once and continue in Listing Studio. Import GPT Item can create a reviewed draft from a listing package."],
+                        ["Sales", "Use Sales to review imported orders, dispatch, completed sales and returns. Order, delivery, payment and payout remain separate."],
                         ["Finance", "Review Monthly Closing, add or check expenses in Expense Manager, manage purchases and invoices, and import and review eBay report data."],
-                        ["Tools", "Open diagnostics, use eBay workflow shortcuts, or view help and app information. Reports and Templates shown under Planned are not yet available."],
+                        ["Toolbox", "Use the Seller’s Toolbox to access stock and listing queues, reconciliation, financial reviews, data-quality diagnostics and backup tools. Items in the roadmap are not yet available."],
                         ["AI Tools", "Use Import GPT Item in the sidebar to paste and review a Listing Package, create a new Draft stock item, and continue through the normal item-completion workflow."],
                       ].map(([title, description]) => (
                         <section key={title} className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
@@ -4025,7 +3930,7 @@ export default function ResellerItApp() {
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">About Backups</h3>
-                        <p className="mt-1.5 leading-6 text-neutral-600">Backups include items, expenses, purchase records and allocations, evidence metadata, Eigenbelege, normalized eBay records, and mapping profiles. External files, raw eBay import batch history, and display preferences are not bundled.</p>
+                        <p className="mt-1.5 leading-6 text-neutral-600">Version 3 JSON backups include all ten data collections: items, expenses, purchase records, purchase transactions, purchase allocations, evidence metadata, Eigenbelege, normalized eBay records, mapping profiles and raw eBay import batches. External files and display preferences are not bundled. Backup files are not encrypted by ResellIt; store them securely.</p>
                       </section>
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">Export a Backup</h3>

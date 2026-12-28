@@ -1053,12 +1053,13 @@ test("Tools Hub uses tile-driven panels without rendering the generic item list"
   assert.match(source, /const \[activeToolInfoModal, setActiveToolInfoModal\] = useState\(null\);/);
   assert.match(source, /const toolPanelRef = useRef\(null\);/);
   assert.match(source, /toolPanelRef\.current\?\.scrollIntoView\(\{ behavior: "smooth", block: "start" \}\);/);
-  assert.match(source, /setActiveToolInfoModal\("app_info"\)/);
-  assert.match(source, /setActiveToolInfoModal\("help"\)/);
-  assert.match(source, /setActiveToolInfoModal\("backup_instructions"\)/);
-  assert.match(source, /onClick=\{\(\) => setActiveToolPanel\("compliance_center"\)\}/);
-  assert.match(source, /aria-expanded=\{activeToolPanel === "compliance_center"\}/);
-  assert.match(source, /aria-controls="tools-panel-compliance-center"/);
+  const toolboxSource = readFileSync(new URL("../src/components/tools/Toolbox.jsx", import.meta.url), "utf8");
+  assert.match(source, /<Toolbox dashboard=\{dashboard\}/);
+  assert.match(source, /setActiveToolInfoModal\(key\)/);
+  for(const key of ["app_info","help","backup_instructions"]) assert.ok(toolboxSource.includes('onInfo("'+key+'")'));
+  assert.match(toolboxSource, /onPanel\("compliance_center"\)/);
+  assert.match(toolboxSource, /expanded=\{activeToolPanel==="compliance_center"\}/);
+  assert.match(toolboxSource, /controls="tools-panel-compliance-center"/);
   assert.match(source, /\{activeToolPanel && \(/);
   assert.match(source, /<section ref=\{toolPanelRef\}/);
   assert.doesNotMatch(source, /activeToolPanel === "app_info"/);
@@ -1071,7 +1072,7 @@ test("Tools Hub uses tile-driven panels without rendering the generic item list"
   assert.match(source, /\["Stock Control",/);
   assert.match(source, /\["Sales",/);
   assert.match(source, /\["Finance",/);
-  assert.match(source, /\["Tools",/);
+  assert.match(source, /\["Toolbox",/);
   assert.match(source, /\["AI Tools",/);
   assert.match(source, />About Backups<\/h3>/);
   assert.match(source, />Export a Backup<\/h3>/);
@@ -1082,13 +1083,14 @@ test("Tools Hub uses tile-driven panels without rendering the generic item list"
   assert.match(source, /<ModalDialog title="App Info" onClose=\{\(\) => setActiveToolInfoModal\(null\)\}>/);
   assert.match(source, /activeToolPanel === "compliance_center"/);
   assert.match(source, /onClick=\{\(\) => setActiveToolPanel\(null\)\}[^>]*>Close<\/button>/);
-  assert.match(source, />Issues & Diagnostics</);
-  assert.match(source, />Help & Information</);
-  assert.match(source, />Planned</);
+  assert.match(toolboxSource, /title="Stock & data quality"/);
+  assert.match(toolboxSource, /title="Help & backup"/);
+  assert.match(toolboxSource, /title="In development"/);
   assert.doesNotMatch(source, /setActiveToolPanel\(null\); exportJson\(\)/);
   assert.match(source, /if \(key === "tools"\) \{ setActiveToolPanel\(null\); setActiveToolInfoModal\(null\); \}/);
-  assert.match(source, /onClick=\{\(\) => \{ setActiveToolPanel\(null\); openStockQueue\("needsAttention", "Needs Listing Preparation"\); \}\}/);
-  assert.match(source, /onClick=\{\(\) => \{ setActiveToolPanel\(null\); openFinanceQueue\("reconciliation"\); \}\}/);
+  assert.match(toolboxSource, /onStock\("draft"\)/);
+  assert.match(toolboxSource, /onFinance\("reconciliation"\)/);
+  assert.match(source, /onStock=\{key=>\{setActiveToolPanel\(null\);openDashboardStock\(key\);\}\}/);
   assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered\.map/);
   assert.doesNotMatch(source, /setActiveToolPanel\("compliance_center"\)[^>]*disabled/s);
   assert.doesNotMatch(source, /setActiveToolPanel\("compliance_center"\)[^>]*pointer-events-none/s);
@@ -1178,7 +1180,7 @@ test("Tools Compliance Center uses existing readiness data and opens item editor
   assert.match(source, /\["Ready", complianceSummary\.ready\]/);
   assert.match(source, /\["Incomplete", complianceSummary\.incomplete\]/);
   assert.match(source, /\["Needs Eigenbeleg", complianceSummary\.needsEigenbeleg\]/);
-  assert.match(source, /\["Not applicable", complianceSummary\.notApplicable\]/);
+  assert.match(source, /\["Outside current check", complianceSummary\.notApplicable\]/);
   assert.match(source, /\["Missing Purchase Records", complianceIssueQueues\.missingPurchaseRecords\]/);
   assert.match(source, /\["Missing Evidence", complianceIssueQueues\.missingEvidence\]/);
   assert.match(source, /\["Needs Eigenbeleg", complianceIssueQueues\.needsEigenbeleg\]/);
@@ -1191,7 +1193,8 @@ test("Tools Canonical Field Audit renders current item conflicts and reuses item
 
   assert.match(source, /import \{ auditCanonicalFieldConflicts \} from "\.\/canonicalFieldAudit\.js";/);
   assert.match(source, /const canonicalFieldAudit = useMemo\(\(\) => auditCanonicalFieldConflicts\(items\), \[items\]\);/);
-  assert.match(source, /setActiveToolPanel\("canonical_field_audit"\)/);
+  const toolbox = readFileSync(new URL("../src/components/tools/Toolbox.jsx", import.meta.url), "utf8");
+  assert.match(toolbox, /onPanel\("canonical_field_audit"\)/);
   assert.match(source, /activeToolPanel === "canonical_field_audit"/);
   assert.match(source, /Diagnostic only\. No data is changed\./);
   assert.match(source, /pair\.counts\.neitherPopulated/);
