@@ -1885,7 +1885,7 @@ export default function ResellerItApp() {
               </div>
               <p className="rw-brand-tagline text-center font-semibold uppercase text-[#f0be45]">THE COMPLETE RESELLER SYSTEM.</p>
             </div>
-            <nav className="rw-main-nav" aria-label="Main navigation">
+            <nav className="rw-main-nav space-y-1.5" aria-label="Main navigation">
               <button type="button" aria-current={activeTab === "dashboard" ? "page" : undefined} onClick={() => setActiveTab("dashboard")} className={`w-full overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === "dashboard" ? "border-[#f0be45]/60 bg-white/8 shadow-[0_8px_22px_rgba(240,190,69,0.12)]" : "border-[#5a3028] bg-[#45251f] hover:border-[#f0be45]/35 hover:bg-white/7"}`}>
                 <div className="flex h-1.5">
                   <div className="flex-1 bg-[#b7412e]" />
@@ -1898,6 +1898,7 @@ export default function ResellerItApp() {
                   <p className="mt-0.5 text-base font-semibold text-[#fff7e8]">Dashboard</p>
                 </div>
               </button>
+              <div className="rw-menu-modules grid grid-cols-2 gap-2 lg:grid-cols-1">
               {modules.map(([key, label, stripeClass, accentClass, activeTextClass, activeBgClass, hoverClass]) => (
                 <button key={key} type="button" aria-current={activeTab === key ? "page" : undefined} onClick={() => { if (key === "stock") openStockQueue("all"); else setActiveTab(key); if (key === "finance") setActiveFinancePanel(null); if (key === "sales") { setSalesDashboardFocus(null); setActiveSalesPanel(null); setShowSalesDetails(false); setSalesEditItemId(null); } if (key === "tools") { setActiveToolPanel(null); setActiveToolInfoModal(null); } }} className={`overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === key ? `${activeBgClass} ${activeTextClass} shadow-[0_8px_18px_rgba(0,0,0,0.16)]` : `border-[#5a3028] bg-[#45251f] text-[#f3e6d6] ${hoverClass}`}`}>
                     <div className={`h-1.5 ${stripeClass}`} />
@@ -1907,6 +1908,7 @@ export default function ResellerItApp() {
                     </div>
                   </button>
                 ))}
+              </div>
             </nav>
 
             <section aria-labelledby="ai-tools-heading" className="rounded-3xl border border-[#5a3028] bg-[#45251f] p-3">
