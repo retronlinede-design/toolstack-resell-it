@@ -15,3 +15,9 @@ test("Main section banners share a single colour-coded component",()=>{
   }
   assert.doesNotMatch(read("App.jsx"),/\{activeTitle\}|\{activeDescription\}/);
 });
+
+test("All section pages retain the dashboard width and reserved scrollbar gutter",()=>{
+  assert.match(read("index.css"), /html\s*\{\s*scrollbar-gutter: stable;/);
+  assert.match(read("App.jsx"), /mx-auto grid w-full min-w-0 max-w-\[1680px\] grid-cols-\[minmax\(0,1fr\)\]/);
+  assert.match(read("App.jsx"), /<main className="w-full min-w-0/);
+});

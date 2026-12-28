@@ -1885,7 +1885,7 @@ export default function ResellerItApp() {
           {toastMessage}
         </div>
       )}
-      <div className="mx-auto grid max-w-[1680px] gap-4 lg:grid-cols-[246px_minmax(0,1fr)]">
+      <div className="mx-auto grid w-full min-w-0 max-w-[1680px] grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[246px_minmax(0,1fr)]">
         <aside className="rw-app-sidebar overflow-hidden rounded-[2rem] border border-[#5a3028] bg-[#351c17] shadow-[0_20px_60px_rgba(0,0,0,0.28)] lg:sticky lg:top-5 lg:max-h-[calc(100vh-2.5rem)] lg:overflow-auto">
           <div className="flex h-3">
             <div className="flex-1 bg-[#b7412e]" />
@@ -1953,7 +1953,7 @@ export default function ResellerItApp() {
           </div>
         </aside>
 
-        <main className="min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
+        <main className="w-full min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
           {startupLoadWarning && (
             <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
               {startupLoadWarning}

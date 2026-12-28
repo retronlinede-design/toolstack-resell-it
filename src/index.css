@@ -1,5 +1,10 @@
 @import "tailwindcss";
 
+/* Keep the dashboard width stable when shorter sections do not scroll. */
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   margin: 0;
   font-family:
