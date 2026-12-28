@@ -24,6 +24,7 @@ import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx"
 import { ListingReconciliation } from "./components/inventory/ListingReconciliation.jsx";
 import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
+import { EbayDraftExporter } from "./components/tools/EbayDraftExporter.jsx";
 import { Toolbox } from "./components/tools/Toolbox.jsx";
 import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
@@ -3759,6 +3760,7 @@ export default function ResellerItApp() {
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div>
                       <p className="text-xs font-semibold uppercase tracking-wide text-[#1f9d99]">Tool Details</p>
+                      {activeToolPanel === "draft_export" && <EbayDraftExporter items={items} onQueue={()=>{setActiveToolPanel(null);openDashboardStock("draft");}}/>}
                       {activeToolPanel === "compliance_center" && (
                         <>
                           <h2 id="tools-panel-compliance-center" className="mt-1 text-lg font-semibold text-neutral-950">Compliance Center</h2>

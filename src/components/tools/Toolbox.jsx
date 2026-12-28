@@ -14,7 +14,6 @@ function Group({number,title,detail,children,wide=false}) {
   return <section className={panelClass+" p-3.5 "+(wide?"lg:col-span-2":"")}><header className="mb-3"><p className={titleClass}>{number}</p><h3 className="mt-1 text-base font-extrabold text-[#3c2a20]">{title}</h3><p className="text-[11px] text-[#786553]">{detail}</p></header><div className={"grid min-w-0 gap-2 "+(wide?"sm:grid-cols-2":"")}>{children}</div></section>;
 }
 const roadmap = [
- ["NEXT","Draft exporter","Prepare one or several eBay drafts from approved items, without publishing."],
  ["PLANNED","AI-assisted complete intake","Bring reviewed product details into Stock Control in one operation."],
  ["PLANNED","Research & pricing","Reusable product database, pricing research and margin calculator."],
  ["PLANNED","Reports & templates","Downloadable stock, monthly, profit and tax document packs; reusable listing, condition and self-receipt templates."],
@@ -32,13 +31,13 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
      <Group number="01 · Sell" title="eBay & listing tools" detail="Prepare listings, compare marketplace records and reconcile sales.">
        <Tool name="Open Listing Queue" detail="Draft stock records and Listing Studio." icon={ClipboardList} count={s.drafts} onClick={()=>onStock("draft")}/>
-       <Tool name="Import GPT Item" detail="Review a listing package and create a draft record." icon={Package} onClick={onGpt}/>
+       <Tool name="eBay Draft Exporter" detail="Download reviewed German eBay draft CSV." icon={Download} expanded={activeToolPanel==="draft_export"} controls="tools-panel-draft-export" onClick={()=>onPanel("draft_export")}/> <Tool name="Import GPT Item" detail="Review a listing package and create a draft record." icon={Package} onClick={onGpt}/>
        <Tool name="Reconcile eBay listings" detail="Match active and ended report rows to stock." icon={ShoppingCart} onClick={onListingReconciliation}/>
        <Tool name="Open eBay Import & Review" detail="Order/payment reports; count of unmatched orders." icon={Download} count={v.unmatched} onClick={()=>onFinance("reconciliation")}/>
        <Tool name="Orders & dispatch" detail="Review items awaiting shipment." icon={Truck} count={v.dispatch} onClick={()=>onSales("dispatch")}/>
      </Group>
      <Group number="02 · Review" title="Stock & data quality" detail="Review missing information without assuming the facts.">
-       <Tool name="Stock records needing review" detail="Operational data gaps across unsold stock." icon={Search} count={s.review} onClick={()=>onStock("review")}/>
+       <Tool name="Stock records needing review" detail="Operational data gaps across non-collection records." icon={Search} count={s.review} onClick={()=>onStock("review")}/>
        <Tool name="Verify physical stock" detail="Confirm what you actually have in stock." icon={Package} count={s.unverifiedStock} onClick={()=>onStock("verify_stock")}/>
        <Tool name="Missing asking prices" detail="Recorded active listings without an asking price." icon={Euro} count={s.missingPrices} onClick={()=>onStock("missing_price")}/>
        <Tool name="Compliance Center" detail="Review records and evidence under the app's current rules, not legal status." icon={ReceiptText} count={complianceCount} expanded={activeToolPanel==="compliance_center"} controls="tools-panel-compliance-center" onClick={()=>onPanel("compliance_center")}/>
