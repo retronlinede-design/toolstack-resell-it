@@ -566,7 +566,6 @@ export default function ResellerItApp() {
   const [expandedCardPanel, setExpandedCardPanel] = useState("");
   const [backupMessage, setBackupMessage] = useState(initialAppLoad.warning);
   const [startupLoadWarning, setStartupLoadWarning] = useState(initialAppLoad.warning);
-  const [backupMenuOpen, setBackupMenuOpen] = useState(false);
   const [expandedEigenbelegId, setExpandedEigenbelegId] = useState(null);
   const [activeWorkflowSection, setActiveWorkflowSection] = useState("item");
   const [marketResearchOpen, setMarketResearchOpen] = useState(false);
@@ -1927,32 +1926,11 @@ export default function ResellerItApp() {
               </div>
             </nav>
 
-            <section aria-labelledby="ai-tools-heading" className="rounded-3xl border border-[#5a3028] bg-[#45251f] p-3">
-              <h2 id="ai-tools-heading" className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#f0be45]">AI Tools</h2>
-              <button type="button" onClick={openGptItemImport} className="w-full rounded-xl border border-[#6c3a31] bg-[#351c17] px-3 py-2 text-left text-xs font-semibold text-[#fff7e8] hover:-translate-y-0.5 hover:bg-[#523029] hover:shadow-[0_8px_18px_rgba(0,0,0,0.16)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45]">Import GPT Item</button>
-            </section>
-
-            <div className="relative flex w-full flex-col items-start gap-2">
-              <button type="button" aria-expanded={backupMenuOpen} aria-controls="sidebar-backup-menu" onClick={() => setBackupMenuOpen(!backupMenuOpen)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#6c3a31] bg-[#45251f] px-3 py-2 text-xs font-semibold text-[#fff7e8] transition hover:bg-[#523029] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] sm:w-auto">
-                <Download size={14} /> Backup
-              </button>
-              {backupMenuOpen && (
-                <div id="sidebar-backup-menu" className="z-10 w-full rounded-2xl border border-[#6c3a31] bg-[#fffaf0] p-2 shadow-[0_18px_40px_rgba(0,0,0,0.22)] lg:absolute lg:left-0 lg:top-11">
-                  <button type="button" onClick={() => { exportJson(); setBackupMenuOpen(false); }} className="flex w-full items-center justify-start rounded-xl px-3 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7412e]">
-                    Export Backup
-                  </button>
-                  <button type="button" onClick={() => backupFileInputRef.current?.click()} className="flex w-full items-center justify-start rounded-xl px-3 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b7412e]">
-                    Import Backup
-                  </button>
-                  <input ref={backupFileInputRef} type="file" accept="application/json,.json" onChange={(e) => { importBackupJson(e); setBackupMenuOpen(false); }} className="hidden" />
-                </div>
-              )}
-              {backupMessage && <p className="max-w-sm text-xs font-medium text-[#d8c7b5]">{backupMessage}</p>}
-            </div>
           </div>
           </div>
         </aside>
 
+        <input ref={backupFileInputRef} type="file" accept="application/json,.json" onChange={importBackupJson} className="hidden" />
         <main className="w-full min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
           {startupLoadWarning && (
             <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
@@ -3665,7 +3643,7 @@ export default function ResellerItApp() {
                 onListingReconciliation={()=>{setActiveToolPanel(null);openStockQueue("all");setListingReconciliationOpen(true);}}
                 onGpt={()=>{setActiveToolPanel(null);openGptItemImport();}}
                 onPurchase={()=>{setActiveToolPanel(null);setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}}
-                onInfo={key=>{setActiveToolPanel(null);setActiveToolInfoModal(key);}} onExport={exportJson}
+                onInfo={key=>{setActiveToolPanel(null);setActiveToolInfoModal(key);}} onExport={exportJson} onImportBackup={()=>backupFileInputRef.current?.click()} backupMessage={backupMessage}
               />
 
               {activeToolPanel && (
@@ -3829,7 +3807,7 @@ export default function ResellerItApp() {
                         ["Sales", "Use Sales to review imported orders, dispatch, completed sales and returns. Order, delivery, payment and payout remain separate."],
                         ["Finance", "Review Monthly Closing, add or check expenses in Expense Manager, manage purchases and invoices, and import and review eBay report data."],
                         ["Toolbox", "Use the Seller’s Toolbox to access stock and listing queues, reconciliation, financial reviews, data-quality diagnostics and backup tools. Items in the roadmap are not yet available."],
-                        ["AI Tools", "Use Import GPT Item in the sidebar to paste and review a Listing Package, create a new Draft stock item, and continue through the normal item-completion workflow."],
+                        ["AI Tools", "Use Import GPT Item in the Seller’s Toolbox (eBay & listing tools), or use the Dashboard shortcut, to paste and review a Listing Package, create a new Draft stock item, and continue through the normal item-completion workflow."],
                       ].map(([title, description]) => (
                         <section key={title} className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                           <h3 className="font-semibold text-neutral-950">{title}</h3>
@@ -3852,7 +3830,7 @@ export default function ResellerItApp() {
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">Export a Backup</h3>
                         <ol className="mt-2 space-y-1.5 leading-6 text-neutral-600">
-                          <li><strong className="text-neutral-800">1.</strong> Open Backup in the left sidebar.</li>
+                          <li><strong className="text-neutral-800">1.</strong> Open Seller’s Toolbox → Help & backup.</li>
                           <li><strong className="text-neutral-800">2.</strong> Choose Export Backup.</li>
                           <li><strong className="text-neutral-800">3.</strong> ResellIt downloads a dated JSON backup file.</li>
                         </ol>
@@ -3860,7 +3838,7 @@ export default function ResellerItApp() {
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">Restore a Backup</h3>
                         <ol className="mt-2 space-y-1.5 leading-6 text-neutral-600">
-                          <li><strong className="text-neutral-800">1.</strong> Open Backup and choose Import Backup.</li>
+                          <li><strong className="text-neutral-800">1.</strong> Open Seller’s Toolbox → Help & backup, then choose Import Backup.</li>
                           <li><strong className="text-neutral-800">2.</strong> Select a ResellIt JSON backup file.</li>
                           <li><strong className="text-neutral-800">3.</strong> ResellIt checks and prepares the backup.</li>
                           <li><strong className="text-neutral-800">4.</strong> Review the item and expense counts, then confirm the restore.</li>

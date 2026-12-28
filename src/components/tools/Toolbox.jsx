@@ -18,7 +18,7 @@ const roadmap = [
  ["PLANNED","Vintage product catalogue","Reusable model specifications and reference database."],
  ["PLANNED","Reports & templates","Downloadable stock, monthly, profit and tax document packs; reusable listing, condition and self-receipt templates."],
 ];
-export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onStock,onSales,onFinance,onListingReconciliation,onGpt,onPurchase,onInfo,onExport,batchCount}) {
+export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onStock,onSales,onFinance,onListingReconciliation,onGpt,onPurchase,onInfo,onExport,onImportBackup,backupMessage,batchCount}) {
  const s=dashboard.stock, v=dashboard.sales;
  const complianceCount=complianceSummary.incomplete+complianceSummary.needsEigenbeleg;
  return <div data-testid="reseller-toolbox" className="grid min-w-0 gap-3">
@@ -49,6 +49,8 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
      </Group>
      <Group number="04 · Support" title="Help & backup" detail="Keep the local working data safe and understand the workflow.">
        <Tool name="Export Backup" detail="Download the complete local JSON backup." icon={Download} onClick={onExport}/>
+       <Tool name="Import Backup" detail="Restore a validated JSON backup. Review before replacing current records." icon={FileText} onClick={onImportBackup}/>
+       {backupMessage&&<p role="status" className="rounded-lg border border-[#ddcdb5] bg-[#fffaf0] p-2.5 text-xs leading-5 text-[#3c2a20]">{backupMessage}</p>}
        <Tool name="Backup Instructions" detail="Read backup contents, safe storage and restore instructions." icon={Info} onClick={()=>onInfo("backup_instructions")}/>
        <Tool name="Help Guide" detail="Understand the current stock-to-sale workflow." icon={Info} onClick={()=>onInfo("help")}/>
        <Tool name="App Info" detail="Local browser storage and sync status." icon={Info} onClick={()=>onInfo("app_info")}/>

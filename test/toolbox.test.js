@@ -23,3 +23,16 @@ test("roadmap is informational rather than dead or fake buttons and tooling make
  assert.match(tools,/Advanced diagnostics/);
  assert.match(tools,/onPanel\("canonical_field_audit"\)/);
 });
+
+test("Backup tools and AI import live in Toolbox instead of duplicated sidebar",()=>{
+ const sidebar=app.match(/<aside className="rw-app-sidebar[\s\S]*?<\/aside>/)?.[0];
+ assert.ok(sidebar);
+ assert.doesNotMatch(sidebar,/Import GPT Item|Export Backup|Import Backup|AI Tools/);
+ assert.match(tools,/<Tool name="Import GPT Item"/);
+ assert.match(tools,/<Tool name="Import Backup"[^>]*onClick=\{onImportBackup\}/);
+ assert.match(app,/onImportBackup=\{\(\)=>backupFileInputRef.current\?\.click\(\)\}/);
+ assert.match(app,/ref=\{backupFileInputRef\}[^>]*onChange=\{importBackupJson\}/);
+ assert.match(app,/Seller’s Toolbox → Help & backup/);
+ assert.match(app,/window.confirm\(`Restore this ResellIt backup/);
+ assert.match(tools,/role="status"/);
+});
