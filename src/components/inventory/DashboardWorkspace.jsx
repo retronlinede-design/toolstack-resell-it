@@ -35,7 +35,7 @@ function Queue({name,count,detail,onClick,tone="neutral"}){
 function Recent({title,entries,onOpen,sales=false}){
   return <div className="min-w-0 rounded-xl border border-[#e4d7c5] bg-white p-3"><h3 className="text-sm font-bold text-[#3b2b20]">{title}</h3>{entries.length?<div className="mt-2 divide-y divide-[#eee4d5]">{entries.map(r=><button type="button" key={r.id} onClick={()=>onOpen(r.id)} className="flex w-full items-center gap-2 py-2.5 text-left hover:bg-[#fffaf0]"><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-[#3b2b20]" title={r.name}>{r.name}</span><small className="block text-[10px] text-[#786553]">{r.date}{sales?" · "+(r.blocked?"Review":r.posted?"Posted":"Not posted"):""}</small></span><strong className="whitespace-nowrap text-xs tabular-nums text-[#3b2b20]">{money(sales?r.grossCents:r.costCents)}</strong><Arrow/></button>)}</div>:<p className="mt-3 text-xs text-[#786553]">No dated records yet.</p>}</div>
 }
-export function DashboardWorkspace({model,onAdd,onGpt,onStock,onSales,onFinance,onPurchase,onOpenItem,onOpenSale}){
+export function DashboardWorkspace({model,onAdd,onGpt,onStock,onSales,onFinance,onPurchase,onOpenItem,onOpenSale,onListingReconciliation}){
   const s=model.stock,v=model.sales,a=model.annual;
   const stock=(key)=>()=>onStock(key);
   const sales=(key)=>()=>onSales(key);
@@ -49,14 +49,16 @@ export function DashboardWorkspace({model,onAdd,onGpt,onStock,onSales,onFinance,
     <section className={panel+" p-4"}><SectionHead step="02 · Inventory" title="Stock to sell" detail={s.inventory+" inventory records in total · "+s.collection+" collection · physical possession not inferred"} action="Open Stock Control" onAction={stock("unsold")}/>
       <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
         <Metric name="Unsold records" value={s.unsold} note="Excludes recorded sold/returned and collection" onClick={stock("unsold")} tone="text-[#267d79]"/>
-        <Metric name="Active listings" value={s.listed} note={s.missingPrices+" missing recorded prices"} onClick={stock("listed")}/>
+        <Metric name="Recorded active listings" value={s.listed} note={s.missingPrices+" missing recorded prices"} onClick={stock("listed")}/>
         <Metric name="Draft listings" value={s.drafts} note="Recorded draft status" onClick={stock("draft")}/>
+        <Metric name="Ended listings" value={s.ended} note="Recorded ended listings; review before relisting" onClick={stock("ended")}/>
         <Metric name="Unlisted records" value={s.unlisted} note="Recorded as unlisted" onClick={stock("unlisted")}/>
-        <Metric name="Known asking value" value={s.priced?money(s.askingValueCents):"—"} note={s.priced+" priced listings only; not realized income"} onClick={stock("listed")}/>
+        <Metric name="Known asking value" value={s.priced?money(s.askingValueCents):"—"} note={s.priced+" priced listings; latest eBay snapshot or recorded plan"} onClick={stock("listed")}/>
         <Metric name="Recorded stock cost" value={s.unsold?money(s.knownStockCostCents):"—"} note={s.unknownStockCost+" unknown costs; recorded total only"} onClick={stock("unsold")}/>
         <Metric name="Verify possession" value={s.unverifiedStock} note="Unsold stock without confirmation" tone="text-[#a5462a]" onClick={stock("verify_stock")}/>
       </div>
     </section>
+    {model.listingSnapshot&&<section className={panel+" p-4"}><SectionHead step="eBay report snapshot" title="Actual marketplace listings" detail={"Observed "+new Date(model.listingSnapshot.observedAt).toLocaleString("de-DE")+" · last imported report, not a live feed."} action="Reconcile listings" onAction={onListingReconciliation}/><div className="grid grid-cols-2 gap-2 xl:grid-cols-4"><Metric name="Reported active" value={model.listingSnapshot.active} note="Original report row count"/><Metric name="Reported asking value" value={money(model.listingSnapshot.askingCents)} note="Supported fixed-price records"/><Metric name="Listings with watchers" value={model.listingSnapshot.withWatchers} note={model.listingSnapshot.watchers+" reported watchers"}/><Metric name="Applied observations" value={model.listingSnapshot.applied} note={model.listingSnapshot.missing+" local listed records without suggested match"}/></div></section>}
     <section className={panel+" p-4"}><SectionHead step="03 · Next actions" title="Work queue" detail="Start with orders and listing opportunities; review gaps before using financial totals."/>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         <Queue name="Awaiting dispatch" count={v.dispatch} detail="Recorded dispatch duties" tone="rust" onClick={sales("dispatch")}/>

@@ -19,6 +19,8 @@ import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
 import { createBackup, prepareBackupRestore } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
 import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx";
+import { ListingReconciliation } from "./components/inventory/ListingReconciliation.jsx";
+import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
 import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
@@ -491,6 +493,7 @@ export default function ResellerItApp() {
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState("All categories");
   const [expenseBusinessClassificationFilter, setExpenseBusinessClassificationFilter] = useState("All classifications");
   const [expenseProofFilter, setExpenseProofFilter] = useState("All proof statuses");
+  const [listingReconciliationOpen,setListingReconciliationOpen]=useState(false);
   const [ebayImportBatches, setEbayImportBatches] = useState(initialAppLoad.data.ebayImportBatches || []);
   const [importMonth, setImportMonth] = useState(CURRENT_MONTH);
   const [csvPreview, setCsvPreview] = useState(null);
@@ -1002,6 +1005,7 @@ export default function ResellerItApp() {
 
   function openStockQueue(section, issueFilter = "All items", status = "All statuses") {
     setStockIntakeFocus(null);
+    setListingReconciliationOpen(false);
     setActiveTab("stock");
     setStockSection(section);
     setShowStockDetails(section !== "all" || issueFilter !== "All items" || status !== "All statuses");
@@ -1288,7 +1292,7 @@ export default function ResellerItApp() {
 
   function deleteCsvBatch(id) {
     if (!window.confirm("Delete this eBay import batch? Inventory and sales items will not be changed.")) return;
-    if (ebayImportBatches.some(batch => batch.id === id && batch.nativeKind === NATIVE_EBAY_KIND)) return;
+    if (ebayImportBatches.some(batch => batch.id === id && [NATIVE_EBAY_KIND,LISTING_REPORT_KIND].includes(batch.nativeKind))) return;
     const nextRecords = normalizedEbayRecords.filter((record) => record.batchId !== id);
     if (!persistAll(items, expenses, purchaseRecords, evidenceRecords, eigenbelege, purchaseTransactions, purchaseAllocations, nextRecords, ebayMappingProfiles, ebayImportBatches.filter((batch) => batch.id !== id))) return;
     if (activeEbayBatchId === id) setActiveEbayBatchId("");
@@ -2720,9 +2724,10 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && <WorkflowWorkspace key="stock-workspace" mode="stock" stockIntakeFocus={stockIntakeFocus} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
-          {activeTab === "stock" && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
-          {activeTab === "stock" && (showStockDetails || gptItemImportOpen) && (
+          {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && listingReconciliationOpen && <ListingReconciliation items={items} batches={ebayImportBatches} onClose={()=>setListingReconciliationOpen(false)} onStage={batch=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={(batchId,selections)=>{const result=approveListingRows({items,batches:ebayImportBatches,batchId,selections});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}}/>}
+          {activeTab === "stock" && !listingReconciliationOpen && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
+          {activeTab === "stock" && !listingReconciliationOpen && (showStockDetails || gptItemImportOpen) && (
             <InventoryTable
               items={items}
               stockTimelineItems={stockTimelineItems}
@@ -2982,7 +2987,7 @@ export default function ResellerItApp() {
             onSales={openDashboardSales} onFinance={openDashboardFinance}
             onPurchase={()=>{setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}}
             onOpenItem={id=>{const item=items.find(i=>i.id===id);if(item)editItem(item);}}
-            onOpenSale={id=>openDashboardSales("orders",id)} />}
+            onOpenSale={id=>openDashboardSales("orders",id)} onListingReconciliation={()=>{openStockQueue("all");setListingReconciliationOpen(true);}} />}
 
           {DISABLED_LEGACY_UI && activeTab === "dashboard" && (
             <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
@@ -3187,7 +3192,7 @@ export default function ResellerItApp() {
               <div className="flex justify-end">
                 <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
               </div>
-              <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle="Import and reconcile eBay orders, payments, fees and shipping labels." meta={`${ebayImportBatches.length} imported batches`} />
+              <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle="Import and reconcile eBay orders, payments, fees and shipping labels." meta={`${ebayImportBatches.filter(b=>b.nativeKind!==LISTING_REPORT_KIND).length} imported sales batches`} />
               <NativeEbayImport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onStage={({batch,records}) => persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,[...records,...normalizedEbayRecords],ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={selections => { const result=approveNativeOrders({records:normalizedEbayRecords,items,selections}); return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles); }} />
 
               <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
@@ -3203,7 +3208,7 @@ export default function ResellerItApp() {
                   </div>
                   <div className="rounded-2xl bg-neutral-50 p-4 text-sm">
                     <p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Stored batches</p>
-                    <p className="mt-1 text-2xl font-semibold text-neutral-950">{ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).length}</p>
+                    <p className="mt-1 text-2xl font-semibold text-neutral-950">{ebayImportBatches.filter(batch=>![NATIVE_EBAY_KIND,LISTING_REPORT_KIND].includes(batch.nativeKind)).length}</p>
                   </div>
                 </div>
 
@@ -3274,8 +3279,8 @@ export default function ResellerItApp() {
               <div className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm">
                 <h2 className="text-lg font-semibold text-neutral-950">Saved legacy CSV batches</h2>
                 <div className="mt-4 grid gap-3">
-                  {ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).length === 0 && <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">No imported legacy CSV batches yet.</p>}
-                  {ebayImportBatches.filter(batch=>batch.nativeKind!==NATIVE_EBAY_KIND).map((batch) => {
+                  {ebayImportBatches.filter(batch=>![NATIVE_EBAY_KIND,LISTING_REPORT_KIND].includes(batch.nativeKind)).length === 0 && <p className="rounded-2xl bg-neutral-50 p-4 text-sm text-neutral-600">No imported legacy CSV batches yet.</p>}
+                  {ebayImportBatches.filter(batch=>![NATIVE_EBAY_KIND,LISTING_REPORT_KIND].includes(batch.nativeKind)).map((batch) => {
                     const records = normalizedEbayRecords.filter((record) => record.batchId === batch.id);
                     const counts = { mapped: records.filter((record) => record.mappingStatus === "mapped").length, review: records.filter((record) => record.mappingStatus === "needs_review").length, confirmed: records.filter((record) => record.matchStatus === "confirmed").length, duplicates: records.filter((record) => record.duplicateStatus !== "unique").length, ignored: records.filter((record) => record.matchStatus === "ignored").length, readyToPost: records.filter((record) => isEbaySalePostingEligible(record, items.find((item) => item.id === record.matchedItemId)) && record.posting?.sale?.status === "not_posted").length, posted: records.filter((record) => ["posted", "partially_posted"].includes(record.posting?.sale?.status)).length, postingConflicts: records.filter((record) => record.posting?.sale?.status === "posting_conflict").length, costsReady: records.filter((record) => isEbayCostPostingEligible(record, items.find((item) => item.id === record.matchedItemId)) && record.posting?.costs?.status === "not_posted").length, costsPosted: records.filter((record) => ["posted", "partially_posted"].includes(record.posting?.costs?.status)).length, costConflicts: records.filter((record) => record.posting?.costs?.status === "posting_conflict").length };
                     return (

@@ -23,18 +23,20 @@ export function readWorkflow(item) {
     }
     sources[key] ||= "Unverified";
   }
+  const snapshot=item?.ebayListingSnapshot;if(snapshot?.listingId&&snapshot.listingId===item.ebayItemId&&values.listing===(snapshot.kind==="active"?"listed":"ended"))sources.listing="eBay report";
   return {values,sources};
 }
 export function normalizedWorkflowPatch(values) {
   return Object.fromEntries(Object.keys(workflowFields).filter(key=>Object.hasOwn(workflowFields[key].options,values?.[key])).map(key=>[key,values[key]]));
 }
+export function reportListingPriceCents(item){const x=item?.ebayListingSnapshot;return x?.kind==="active"&&x.listingId===item.ebayItemId&&Number.isSafeInteger(x.priceCents)&&x.priceCents>0?x.priceCents:null;}
 export function workflowReviewReasons(item) {
   const {values:v,sources}=readWorkflow(item);
   const reasons=[];
   if (v.stock==="unknown") reasons.push("Physical stock unverified");
   if (item.stockIntakeVersion && String(item.purchasePrice ?? "").trim()==="") reasons.push("Purchase cost unknown");
   if (item.stockIntakeVersion && !item.purchaseDate) reasons.push("Acquisition date unknown");
-  if (v.listing==="listed" && !(Number(item.chosenListingPrice)>0 || Number(item.expectedSalePrice)>0)) reasons.push("Asking price missing");
+  if (v.listing==="listed" && !(reportListingPriceCents(item)>0 || Number(item.chosenListingPrice)>0 || Number(item.expectedSalePrice)>0)) reasons.push("Asking price missing");
   if (["sold","completed","returned"].includes(v.order)) {
     if (!item.saleDate) reasons.push("Sale date missing");
     if (!(Number(item.finalSalePrice)>0 || Number(item.salePrice)>0)) reasons.push("Sale amount missing");
@@ -46,7 +48,7 @@ export function workflowReviewReasons(item) {
   if (v.listing==="listed" && ["out","personal"].includes(v.stock)) reasons.push("Listed but stock unavailable");
   if (v.order==="completed" && ["unpaid","payout_pending"].includes(v.payment)) reasons.push("Completed order with payment outstanding");
   const legacy=item.status;
-  if (item.stockWorkflow && ((["Draft","Listed"].includes(legacy) && ["sold","completed","returned"].includes(v.order)) || (["Sold","Complete","Returned"].includes(legacy) && v.order==="none") || (legacy==="Listed" && ["unlisted","ended","draft"].includes(v.listing)) || (legacy==="Draft" && v.listing==="listed"))) reasons.push("New workflow differs from legacy register");
+  if (item.stockWorkflow && ((["Draft","Listed"].includes(legacy) && ["sold","completed","returned"].includes(v.order)) || (["Sold","Complete","Returned"].includes(legacy) && v.order==="none") || (legacy==="Listed" && ["unlisted","ended","draft"].includes(v.listing) && !(v.listing==="ended"&&sources.listing==="eBay report")) || (legacy==="Draft" && v.listing==="listed"))) reasons.push("New workflow differs from legacy register");
   return reasons;
 }
 export const workflowQueues = [
