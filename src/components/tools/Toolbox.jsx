@@ -14,7 +14,6 @@ function Group({number,title,detail,children,wide=false}) {
   return <section className={panelClass+" p-3.5 "+(wide?"lg:col-span-2":"")}><header className="mb-3"><p className={titleClass}>{number}</p><h3 className="mt-1 text-base font-extrabold text-[#3c2a20]">{title}</h3><p className="text-[11px] text-[#786553]">{detail}</p></header><div className={"grid min-w-0 gap-2 "+(wide?"sm:grid-cols-2":"")}>{children}</div></section>;
 }
 const roadmap = [
- ["PLANNED","AI-assisted complete intake","Bring reviewed product details into Stock Control in one operation."],
  ["PLANNED","Research & pricing","Reusable product database, pricing research and margin calculator."],
  ["PLANNED","Reports & templates","Downloadable stock, monthly, profit and tax document packs; reusable listing, condition and self-receipt templates."],
 ];
@@ -30,6 +29,7 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
    </section>
    <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
      <Group number="01 · Sell" title="eBay & listing tools" detail="Prepare listings, compare marketplace records and reconcile sales.">
+       <Tool name="AI-assisted Complete Intake" detail="Review one complete AI-prepared stock package." icon={Package} expanded={activeToolPanel==="complete_intake"} controls="tools-panel-complete-intake" onClick={()=>onPanel("complete_intake")}/>
        <Tool name="Open Listing Queue" detail="Draft stock records and Listing Studio." icon={ClipboardList} count={s.drafts} onClick={()=>onStock("draft")}/>
        <Tool name="eBay Draft Exporter" detail="Download reviewed German eBay draft CSV." icon={Download} expanded={activeToolPanel==="draft_export"} controls="tools-panel-draft-export" onClick={()=>onPanel("draft_export")}/> <Tool name="Import GPT Item" detail="Review a listing package and create a draft record." icon={Package} onClick={onGpt}/>
        <Tool name="Reconcile eBay listings" detail="Match active and ended report rows to stock." icon={ShoppingCart} onClick={onListingReconciliation}/>

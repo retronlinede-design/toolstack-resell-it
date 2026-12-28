@@ -21,6 +21,7 @@ const changed=(form,baseline,keys)=>!baseline || keys.some(k=>JSON.stringify(for
 const cleanSpecifics = values => (Array.isArray(values)?values:[]).map(row=>({name:trim(row?.name),value:trim(row?.value)})).filter(row=>row.name||row.value);
 export function validateIntakeDetails(form,baseline=null,today=new Date().toISOString().slice(0,10)) {
   const errors=[];
+  if(changed(form,baseline,["ebayCategoryId"])&&trim(form.ebayCategoryId)&&!/^[1-9]\d{0,11}$/.test(trim(form.ebayCategoryId)))errors.push("Verified eBay category ID must be numeric or blank.");
   if(changed(form,baseline,["purchaseYear","purchaseDate"])) {
     const year=trim(form.purchaseYear);
     if(year && (!/^[1-9]\d{3}$/.test(year)||year>today.slice(0,4))) errors.push("Acquisition year must be a four-digit year no later than this year.");

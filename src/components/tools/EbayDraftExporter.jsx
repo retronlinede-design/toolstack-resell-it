@@ -7,7 +7,7 @@ export function EbayDraftExporter({items,onQueue}) {
  const [exported,setExported]=useState({});
  const [message,setMessage]=useState("");
  const candidates=items.filter(draftEligible);
- const rows=candidates.map(item=>({item,entry:selected[item.id]||{},row:draftCandidate(item, selected[item.id]?.category)}));
+ const rows=candidates.map(item=>{const entry={category:item.ebayCategoryId||"",...(selected[item.id]||{})};return {item,entry,row:draftCandidate(item,entry.category)};});
  const chosen=rows.filter(({entry})=>entry.confirmed);
  const ready=chosen.length>0&&chosen.every(({row})=>!row.warnings.length&&!exported[row.id]);
  const edit=(id,change)=>{setSelected(prev=>({...prev,[id]:{...prev[id],...change}}));setMessage("");};

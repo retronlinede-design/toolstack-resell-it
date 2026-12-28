@@ -69,7 +69,7 @@ export function StockIntake({form,setForm,items,onSave,onClose,onOpenExisting}) 
          {form.receiptType==="Eigenbeleg needed"&&<Field {...fields} field="noReceiptReason" label="Reason no receipt" className="si-full"/>}
        </Section>
        {!personal&&<Section number="06" title="Listing & parcel plan" sub="Private selling plan; not an actual sale, postage payment or published listing. Unknown values stay blank.">
-         <ListingPriceFields form={form} change={change}/>
+         <ListingPriceFields form={form} change={change}/><Field {...fields} field="ebayCategoryId" label="Verified eBay category ID (optional)" inputMode="numeric"/>
          <PackagePlanFields form={form} change={change}/>
          <Field {...fields} field="shippingNotes" label="Buyer-facing shipping notes (optional)" className="si-full"/>
        </Section>}
@@ -85,4 +85,3 @@ export function StockIntake({form,setForm,items,onSave,onClose,onOpenExisting}) 
    </div>
  </div>;
 }
-
