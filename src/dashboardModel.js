@@ -5,9 +5,9 @@ import { localDate } from "./stockIntake.js";
 
 const cents=v=>v===null||v===undefined?null:Math.round(v*100);
 const dateSort=(a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.name||"").localeCompare(String(b.name||""));
-export function buildDashboard({items=[],expenses=[],records=[],batches=[],purchaseTransactions=[],now=new Date()}={}) {
+export function buildDashboard({items=[],expenses=[],records=[],batches=[],purchaseTransactions=[],payoutReviews=[],now=new Date()}={}) {
   const month=localDate(now).slice(0,7),year=month.slice(0,4);
-  const input={items,expenses,records,batches,purchaseTransactions};
+  const input={items,expenses,records,batches,purchaseTransactions,payoutReviews};
   const monthly=buildFinanceFoundation({...input,period:month}),annual=buildFinanceFoundation({...input,period:year});
   const stock=stockWorkspace(items),sales=salesWorkspace(items,records);
   const unsold=stockQueue(stock.rows,"unsold"),listed=stockQueue(stock.rows,"listed"),priced=listed.filter(r=>r.price>0);

@@ -560,6 +560,7 @@ export function normalizeRootAppData(data, fallbackItems = []) {
     eigenbelege: normalizeEigenbelege(parsed.eigenbelege),
     normalizedEbayRecords: Array.isArray(parsed.normalizedEbayRecords) ? parsed.normalizedEbayRecords : [],
     ebayMappingProfiles: Array.isArray(parsed.ebayMappingProfiles) ? parsed.ebayMappingProfiles : [],
+    payoutReviews: Array.isArray(parsed.payoutReviews) ? parsed.payoutReviews : [],
     updatedAt: String(parsed.updatedAt || ""),
   };
 }

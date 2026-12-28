@@ -1,3 +1,4 @@
+import { payoutStatus } from "./payoutReconciliation.js";
 import { isSoldStatus, platformFees } from "./resellitLogic.js";
 import { parseIntakeMoney, localDate, validIntakeDate } from "./stockIntake.js";
 import { NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
@@ -15,7 +16,7 @@ const orderKey=r=>trim(r?.orderId)&&trim(r?.transactionId)?r.orderId+":"+r.trans
 const rowSignature=r=>JSON.stringify([r.saleDate,r.currency,r.quantity,r.itemCents,r.buyerShippingCents,r.grossCents,r.baseFeeCents,r.adFeeCents,r.otherFeeCents,r.labelCostCents]);
 
 // Imported order totals use each unique source order, not the manually linked item.
-export function reportFinance(batches=[],records=[],period) {
+export function reportFinance(batches=[],records=[],period,payoutReviews=[]) {
   const native=batches.filter(b=>b.nativeKind===NATIVE_EBAY_KIND);
   const byKey=new Map(), sourceRefs=new Map(), conflicts=new Set();
   let unkeyed=0;
@@ -50,13 +51,14 @@ export function reportFinance(batches=[],records=[],period) {
   const transactions=[...transactionGroups.values()].flatMap(({row,count})=>Array.from({length:count},()=>row));
   const byType=type=>transactions.filter(r=>r.type===type);
   const transTotal=type=>0-sum(byType(type).filter(r=>r.currency==="EUR"&&validCents(r.netCents)),r=>r.netCents);
+  const {rows: payoutReviewRows, ...payoutMatchSummary}=payoutStatus(batches,payoutReviews,period);
   const grossCents=sum(orders,r=>r.grossCents), feeCents=sum(orders,r=>r.feeCents), labelCostCents=sum(orders,r=>r.labelCostCents);
   return {period,batchCount:native.length,sources:native.map(b=>({id:b.id,sourceFileName:b.sourceFileName||"",importedAt:b.importedAt||""})),orderCount:orders.length,orders,postedCount:orders.filter(r=>r.posted).length,unpostedCount:orders.filter(r=>!r.posted).length,
     grossCents,itemCents:sum(orders,r=>r.itemCents),buyerShippingCents:sum(orders,r=>r.buyerShippingCents),feeCents,labelCostCents,proceedsBeforeStockCents:grossCents-feeCents-labelCostCents,
     missingFees:orders.filter(r=>r.feeIncomplete).length,missingLabels:orders.filter(r=>r.labelCostCents===null).length,excludedOrders:selected.length-usable.length+unkeyed,
     payoutCents:transTotal("payout"),payoutCount:byType("payout").length,purchaseDebitCents:transTotal("purchase"),purchaseDebitCount:byType("purchase").length,refundDebitCents:transTotal("refund"),refundCount:byType("refund").length,disputeDebitCents:transTotal("dispute"),disputeCount:byType("dispute").length,
     movementRows:transactions.map((r,i)=>({key:String(i),type:r.type,date:r.sourceDate,amountCents:r.currency==="EUR"&&validCents(r.netCents)?0-r.netCents:null})),
-    unknownTransactions:transactions.filter(r=>r.currency!=="EUR"||!validCents(r.netCents)).length,overlap,bankReconciled:false};
+    payoutMatchSummary,unknownTransactions:transactions.filter(r=>r.currency!=="EUR"||!validCents(r.netCents)).length,overlap,bankReconciled:false};
 }
 
 export function financeClassification(item) {
@@ -118,9 +120,9 @@ export function validateFinanceExpense(expense,{expenses=[],evidenceRecords=[],b
   return errors;
 }
 
-export function buildFinanceFoundation({items=[],expenses=[],batches=[],records=[],purchaseTransactions=[],period}) {
+export function buildFinanceFoundation({items=[],expenses=[],batches=[],records=[],purchaseTransactions=[],period,payoutReviews=[]}) {
   const rows=items.filter(i=>isSoldStatus(i)&&periodContains(i.saleDate,period)).map(getItemFinance);
-  const report=reportFinance(batches,records,period);
+  const report=reportFinance(batches,records,period,payoutReviews);
   const groups=["private","business","review"].map(classification=>{
     const rs=rows.filter(r=>r.classification===classification);
     return {classification,count:rs.length,grossCents:sum(rs,r=>r.grossCents),stockCents:sum(rs,r=>r.stockCents),marginCents:sum(rs,r=>r.marginCents),incomplete:rs.filter(r=>r.missing.length||r.missingProof).length};

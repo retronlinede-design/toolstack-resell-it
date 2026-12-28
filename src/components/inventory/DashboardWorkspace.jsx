@@ -21,7 +21,7 @@ function IncomePeriod({name,scope,onOpen,summary}){
     <div className="mt-2 grid grid-cols-2 gap-2">
       <Metric name="Reported gross sales" value={has?money(r.grossCents):"—"} note={r.orderCount+" report orders"} onClick={onOpen} tone="text-[#267d79]"/>
       <Metric name="Proceeds before stock" value={has?money(r.proceedsBeforeStockCents):"—"} note={incomplete?"Partial source amounts":"After fees & labels; before other costs"} onClick={onOpen}/>
-      <Metric name="Reported payouts" value={hasPayouts?money(r.payoutCents):"—"} note="Bank matching pending" onClick={onOpen}/>
+      <Metric name="Reported payouts" value={hasPayouts?money(r.payoutCents):"—"} note={r.payoutMatchSummary.matchedCount+" matched · "+r.payoutMatchSummary.pendingCount+" pending"} onClick={onOpen}/>
       <Metric name="Recorded item margin" value={summary.rows.length?money(summary.knownItemMarginCents):"—"} note="Known costs only; not final profit" onClick={onOpen}/>
     </div>
     {incomplete>0&&<p className="mt-2 text-xs text-[#a5462a]">{incomplete} missing or excluded report values; review Finance.</p>}

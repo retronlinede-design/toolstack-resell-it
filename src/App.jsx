@@ -19,7 +19,8 @@ import { StatCard } from "./components/shared/Cards.jsx";
 import { ModalDialog } from "./components/shared/ModalDialog.jsx";
 import { Input, Select } from "./components/shared/FormControls.jsx";
 import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
-import { createBackup, prepareBackupRestore } from "./backupFoundation.js";
+import { PayoutMatching } from "./components/finance/PayoutMatching.jsx";
+import { createBackup, prepareBackupRestore, BACKUP_VERSION } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
 import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx";
 import { ListingReconciliation } from "./components/inventory/ListingReconciliation.jsx";
@@ -502,6 +503,7 @@ export default function ResellerItApp() {
   const [expenseProofFilter, setExpenseProofFilter] = useState("All proof statuses");
   const [listingReconciliationOpen,setListingReconciliationOpen]=useState(false);
   const [ebayImportBatches, setEbayImportBatches] = useState(initialAppLoad.data.ebayImportBatches || []);
+  const [payoutReviews,setPayoutReviews] = useState(initialAppLoad.data.payoutReviews || []);
   const [importMonth, setImportMonth] = useState(CURRENT_MONTH);
   const [csvPreview, setCsvPreview] = useState(null);
   const [ebayColumnMappings, setEbayColumnMappings] = useState({});
@@ -647,7 +649,7 @@ export default function ResellerItApp() {
     return persistAll(nextItems, expenses);
   }
 
-  function persistAll(nextItems, nextExpenses, nextPurchaseRecords = purchaseRecords, nextEvidenceRecords = evidenceRecords, nextEigenbelege = eigenbelege, nextPurchaseTransactions = purchaseTransactions, nextPurchaseAllocations = purchaseAllocations, nextNormalizedEbayRecords = normalizedEbayRecords, nextEbayMappingProfiles = ebayMappingProfiles, nextBatches = ebayImportBatches, restoring = false) {
+  function persistAll(nextItems, nextExpenses, nextPurchaseRecords = purchaseRecords, nextEvidenceRecords = evidenceRecords, nextEigenbelege = eigenbelege, nextPurchaseTransactions = purchaseTransactions, nextPurchaseAllocations = purchaseAllocations, nextNormalizedEbayRecords = normalizedEbayRecords, nextEbayMappingProfiles = ebayMappingProfiles, nextBatches = ebayImportBatches, restoring = false, nextPayoutReviews = payoutReviews) {
     if (startupLoadWarning && !restoring) { setBackupMessage("Save blocked: restore a valid backup first."); return false; }
     const normalizedItems = normalizeItems(nextItems);
     const normalizedExpenses = normalizeExpenses(nextExpenses);
@@ -658,7 +660,7 @@ export default function ResellerItApp() {
     const normalizedEigenbelege = normalizeEigenbelege(nextEigenbelege);
     const normalizedImports = normalizeEbayImportRecords(nextNormalizedEbayRecords);
     const normalizedProfiles = normalizeEbayMappingProfiles(nextEbayMappingProfiles);
-    const payload = JSON.stringify({ version: 3, items: normalizedItems, expenses: normalizedExpenses, purchaseRecords: normalizedPurchaseRecords, purchaseTransactions: normalizedPurchaseTransactions, purchaseAllocations: normalizedPurchaseAllocations, evidenceRecords: normalizedEvidenceRecords, eigenbelege: normalizedEigenbelege, normalizedEbayRecords: normalizedImports, ebayMappingProfiles: normalizedProfiles, ebayImportBatches: nextBatches, updatedAt: new Date().toISOString() });
+    const payload = JSON.stringify({ version: BACKUP_VERSION, items: normalizedItems, expenses: normalizedExpenses, purchaseRecords: normalizedPurchaseRecords, purchaseTransactions: normalizedPurchaseTransactions, purchaseAllocations: normalizedPurchaseAllocations, evidenceRecords: normalizedEvidenceRecords, eigenbelege: normalizedEigenbelege, normalizedEbayRecords: normalizedImports, ebayMappingProfiles: normalizedProfiles, ebayImportBatches: nextBatches, payoutReviews: nextPayoutReviews, updatedAt: new Date().toISOString() });
     try {
       localStorage.setItem(STORAGE_KEY, payload);
     } catch {
@@ -676,6 +678,7 @@ export default function ResellerItApp() {
     setNormalizedEbayRecords(normalizedImports);
     setEbayMappingProfiles(normalizedProfiles);
     setEbayImportBatches(nextBatches);
+    setPayoutReviews(nextPayoutReviews);
     return true;
   }
 
@@ -1057,6 +1060,7 @@ export default function ResellerItApp() {
       reconciliation: "ebay_reconciliation",
       expenses: "expense_manager",
       yearEnd: "year_end",
+      payouts: "payout_matching",
     }[section] || section);
   }
 
@@ -1191,7 +1195,7 @@ export default function ResellerItApp() {
 
   function exportJson() {
     if (startupLoadWarning) { setBackupMessage("Export blocked: existing data could not be loaded. Original storage is preserved."); return; }
-    const data = JSON.stringify(createBackup({items, expenses, purchaseRecords: normalizePurchaseRecords(purchaseRecords), purchaseTransactions: normalizePurchaseTransactions(purchaseTransactions), purchaseAllocations: normalizePurchaseAllocations(purchaseAllocations), evidenceRecords: normalizeEvidenceRecords(evidenceRecords), eigenbelege: normalizeEigenbelege(eigenbelege), normalizedEbayRecords, ebayMappingProfiles, ebayImportBatches}), null, 2);
+    const data = JSON.stringify(createBackup({items, expenses, purchaseRecords: normalizePurchaseRecords(purchaseRecords), purchaseTransactions: normalizePurchaseTransactions(purchaseTransactions), purchaseAllocations: normalizePurchaseAllocations(purchaseAllocations), evidenceRecords: normalizeEvidenceRecords(evidenceRecords), eigenbelege: normalizeEigenbelege(eigenbelege), normalizedEbayRecords, ebayMappingProfiles, ebayImportBatches, payoutReviews}), null, 2);
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1215,7 +1219,7 @@ export default function ResellerItApp() {
     try {
       const parsed = JSON.parse(await file.text());
 
-      const normalizedData = prepareBackupRestore(parsed, ebayImportBatches);
+      const normalizedData = prepareBackupRestore(parsed, ebayImportBatches, payoutReviews);
       const nextItems = normalizedData.items;
       const nextExpenses = normalizedData.expenses;
       const nextPurchaseRecords = normalizedData.purchaseRecords;
@@ -1225,13 +1229,13 @@ export default function ResellerItApp() {
       const nextEigenbelege = normalizedData.eigenbelege;
       const nextNormalizedEbayRecords = normalizeEbayImportRecords(normalizedData.normalizedEbayRecords);
       const nextEbayMappingProfiles = normalizeEbayMappingProfiles(normalizedData.ebayMappingProfiles);
-      const ok = window.confirm(`Restore this ResellIt backup?\n\nCurrent records will be replaced with ${nextItems.length} items, ${nextExpenses.length} expenses and ${normalizedData.ebayImportBatches.length} eBay report batches. Export a current backup first if you need to keep existing records.`);
+      const ok = window.confirm(`Restore this ResellIt backup?\n\nCurrent records will be replaced with ${nextItems.length} items, ${nextExpenses.length} expenses and ${normalizedData.ebayImportBatches.length} eBay report batches, plus ${normalizedData.payoutReviews.length} payout review events. Export a current backup first if you need to keep existing records.`);
       if (!ok) {
         setBackupMessage("Import cancelled.");
         return;
       }
 
-      if (!persistAll(nextItems, nextExpenses, nextPurchaseRecords, nextEvidenceRecords, nextEigenbelege, nextPurchaseTransactions, nextPurchaseAllocations, nextNormalizedEbayRecords, nextEbayMappingProfiles, normalizedData.ebayImportBatches, true)) return;
+      if (!persistAll(nextItems, nextExpenses, nextPurchaseRecords, nextEvidenceRecords, nextEigenbelege, nextPurchaseTransactions, nextPurchaseAllocations, nextNormalizedEbayRecords, nextEbayMappingProfiles, normalizedData.ebayImportBatches, true, normalizedData.payoutReviews)) return;
       setActiveEbayBatchId("");
       setStartupLoadWarning("");
       closeItemEditorUnconditionally();
@@ -1678,7 +1682,7 @@ export default function ResellerItApp() {
     return { purchaseTotal, salesTotal, feesTotal, profit };
   }, [items]);
 
-  const financeInputs = {items,expenses,batches:ebayImportBatches,records:normalizedEbayRecords,purchaseTransactions};
+  const financeInputs = {items,expenses,batches:ebayImportBatches,records:normalizedEbayRecords,purchaseTransactions,payoutReviews};
   const monthlyFinance = buildFinanceFoundation({...financeInputs,period:closingMonth});
   const annualFinance = buildFinanceFoundation({...financeInputs,period:String(financeYear)});
   const dashboard = buildDashboard(financeInputs);
@@ -3235,6 +3239,7 @@ export default function ResellerItApp() {
             return <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-stone-950/50 p-4" role="dialog" aria-modal="true" aria-label="Apply eBay Sale Details"><section className="w-full max-w-3xl rounded-3xl bg-white p-5 shadow-2xl"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-lime-700">Posting Review</p><h2 className="text-xl font-semibold">Apply to Sale — {item.name}</h2><p className="mt-1 text-sm text-stone-600">Reference: {record.transactionId || record.orderId || "Not recorded"}</p></div><button type="button" onClick={() => setEbaySalePostingReviewState(null)} className="rounded-xl border px-3 py-2 text-sm font-semibold">Close</button></div><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Field</th><th className="p-2">Current ResellIt Value</th><th className="p-2">Imported eBay Value</th><th className="p-2">Status</th><th className="p-2">Apply?</th></tr></thead><tbody>{prepared.comparisons.map((comparison) => <tr key={comparison.field} className="border-t"><td className="p-2 font-semibold">{comparison.field === "saleDate" ? "Sale Date" : "Final Sale Price"}</td><td className="p-2">{comparison.current || "—"}</td><td className="p-2">{comparison.imported || "—"}</td><td className="p-2">{comparison.status}</td><td className="p-2"><label className="flex items-center gap-2"><input type="checkbox" disabled={comparison.disabled} checked={Boolean(ebaySalePostingReviewState.selectedFields[comparison.field])} onChange={(event) => setEbaySalePostingReviewState({ ...ebaySalePostingReviewState, selectedFields: { ...ebaySalePostingReviewState.selectedFields, [comparison.field]: event.target.checked } })} />{comparison.status === "Different" ? "Use eBay Value" : "Apply"}</label></td></tr>)}</tbody></table></div>{["Draft", "Listed"].includes(item.status) && <label className="mt-4 flex items-center gap-2 rounded-xl bg-stone-50 p-3 text-sm font-semibold"><input type="checkbox" checked={ebaySalePostingReviewState.markSold} onChange={(event) => setEbaySalePostingReviewState({ ...ebaySalePostingReviewState, markSold: event.target.checked })} />Mark item as Sold</label>}<div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-stone-50 p-4"><h3 className="font-semibold">Current</h3><p className="mt-2 text-sm">Sale Date: {item.saleDate || "—"}</p><p className="text-sm">Final Sale Price: {item.finalSalePrice || "—"}</p><p className="text-sm">Status: {item.status}</p></div><div className="rounded-2xl bg-lime-50 p-4"><h3 className="font-semibold">After</h3><p className="mt-2 text-sm">Sale Date: {after.saleDate || "—"}</p><p className="text-sm">Final Sale Price: {after.finalSalePrice || "—"}</p><p className="text-sm">Status: {prepared.proposedItemPatch.status || item.status}</p></div></div>{prepared.validationErrors.length > 0 && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{prepared.validationErrors.join(" · ")}</p>}<div className="mt-4 flex justify-end"><button type="button" disabled={prepared.validationErrors.length > 0} onClick={commitEbaySalePosting} className="rounded-xl bg-lime-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">Confirm Selected Changes</button></div></section></div>;
           })()}
 
+          {activeTab === "finance" && activeFinancePanel === "payout_matching" && <div ref={financePanelRef}><PayoutMatching batches={ebayImportBatches} reviews={payoutReviews} onSave={next=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,ebayImportBatches,false,next)} onClose={()=>setActiveFinancePanel(null)}/></div>}
           {activeTab === "finance" && activeFinancePanel === "tax_records" && (
             <div ref={financePanelRef} className="grid gap-5">
               <div className="flex justify-end"><button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button></div>
@@ -3825,7 +3830,7 @@ export default function ResellerItApp() {
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">About Backups</h3>
-                        <p className="mt-1.5 leading-6 text-neutral-600">Version 3 JSON backups include all ten data collections: items, expenses, purchase records, purchase transactions, purchase allocations, evidence metadata, Eigenbelege, normalized eBay records, mapping profiles and raw eBay import batches. External files and display preferences are not bundled. Backup files are not encrypted by ResellIt; store them securely.</p>
+                        <p className="mt-1.5 leading-6 text-neutral-600">Version 4 JSON backups include all eleven data collections: items, expenses, purchase records, purchase transactions, purchase allocations, evidence metadata, Eigenbelege, normalized eBay records, mapping profiles, raw eBay import batches and payout review history. External files and display preferences are not bundled. Backup files are not encrypted by ResellIt; store them securely.</p>
                       </section>
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">Export a Backup</h3>
