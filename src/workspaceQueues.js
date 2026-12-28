@@ -1,7 +1,7 @@
 import { readWorkflow, workflowReviewReasons } from "./stockWorkflow.js";
 import { NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
 
-export const recordedNumber = value => value == null || String(value).trim() === "" || !Number.isFinite(Number(value)) ? null : Number(value);
+export const recordedNumber = value => {const raw=String(value??"").trim().replace(",",".");return /^\d+(?:\.\d{1,2})?$/.test(raw)&&Number.isSafeInteger(Math.round(Number(raw)*100))?Number(raw):null;};
 const firstNumber = (...values) => values.map(recordedNumber).find(v=>v!==null) ?? null;
 const date = value => typeof value === "string" ? value : "";
 const title = value => String(value || "Untitled item");
@@ -10,6 +10,7 @@ const cents = v => Number.isInteger(v) ? v : null;
 const total = (rows, key) => rows.reduce((sum,row)=>sum+(cents(row[key])??0),0);
 const personal = item => status(item)==="personal_collection";
 const saleState = s => ["Sold","Complete","Returned"].includes(s);
+export const isUnsoldStockRow = r => !r.personal && !saleState(r.status) && !["sold","completed","returned"].includes(r.values.order) && !["out","personal","returned"].includes(r.values.stock);
 export function stockWorkspace(items=[]) {
   const rows=items.map(item=>{
     const {values,sources}=readWorkflow(item);
@@ -17,15 +18,18 @@ export function stockWorkspace(items=[]) {
     const priority=reasons.find(x=>x==="Asking price missing") || reasons.find(x=>x==="Classification needs review") || reasons[0] || "";
     return {id:item.id,item,name:title(item.name),status:status(item),date:date(item.purchaseDate),price:firstNumber(item.chosenListingPrice,item.expectedSalePrice),cost:recordedNumber(item.purchasePrice),values,sources,reasons,priority,personal:personal(item)};
   });
-  const active=rows.filter(r=>!r.personal);
-  return {rows,counts:{all:rows.length,unlisted:active.filter(r=>r.values.listing==="unlisted").length,draft:active.filter(r=>r.values.listing==="draft").length,listed:active.filter(r=>r.values.listing==="listed").length,review:active.filter(r=>r.reasons.length).length,collection:rows.filter(r=>r.personal).length},stockCost:active.filter(r=>!saleState(r.status)).reduce((acc,r)=>acc+(r.cost??0),0)};
+  const keys=["all","unsold","unlisted","draft","listed","missing_price","verify_stock","review","collection"];
+  return {rows,counts:Object.fromEntries(keys.map(key=>[key,stockQueue(rows,key).length])),stockCost:stockQueue(rows,"unsold").reduce((acc,r)=>acc+(r.cost??0),0)};
 }
 export function stockQueue(rows,key) {
   switch(key){
     case "all":return rows;
     case "collection":return rows.filter(r=>r.personal);
     case "review":return rows.filter(r=>!r.personal&&r.reasons.length);
-    case "listed":case "draft":case "unlisted":return rows.filter(r=>!r.personal&&r.values.listing===key);
+    case "unsold":return rows.filter(isUnsoldStockRow);
+    case "listed":case "draft":case "unlisted":return rows.filter(r=>isUnsoldStockRow(r)&&r.values.listing===key);
+    case "missing_price":return rows.filter(r=>isUnsoldStockRow(r)&&r.values.listing==="listed"&&!(r.price>0));
+    case "verify_stock":return rows.filter(r=>isUnsoldStockRow(r)&&r.values.stock==="unknown");
     default:return [];
   }
 }

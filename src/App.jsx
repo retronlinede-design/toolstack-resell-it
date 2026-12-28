@@ -19,6 +19,8 @@ import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
 import { createBackup, prepareBackupRestore } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
 import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx";
+import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
+import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
 import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
 import { auditCanonicalFieldConflicts } from "./canonicalFieldAudit.js";
@@ -502,6 +504,7 @@ export default function ResellerItApp() {
   const [form, setForm] = useState(emptyItem);
   const [itemSaveErrors, setItemSaveErrors] = useState([]);
   const [stockIntakeFocus,setStockIntakeFocus] = useState(null);
+  const [salesDashboardFocus,setSalesDashboardFocus] = useState(null);
   const [draftEigenbelegForm, setDraftEigenbelegForm] = useState({
     id: "",
     reasonNoReceipt: "",
@@ -998,6 +1001,7 @@ export default function ResellerItApp() {
   }
 
   function openStockQueue(section, issueFilter = "All items", status = "All statuses") {
+    setStockIntakeFocus(null);
     setActiveTab("stock");
     setStockSection(section);
     setShowStockDetails(section !== "all" || issueFilter !== "All items" || status !== "All statuses");
@@ -1010,6 +1014,7 @@ export default function ResellerItApp() {
   }
 
   function openSalesQueue(panel = null) {
+    setSalesDashboardFocus(null);
     const panelKey = typeof panel === "string" ? panel : null;
     setShowSalesDetails(Boolean(panelKey));
     setActiveTab("sales");
@@ -1657,38 +1662,13 @@ export default function ResellerItApp() {
     return { purchaseTotal, salesTotal, feesTotal, profit };
   }, [items]);
 
-  const dashboardPosition = useMemo(() => {
-    const listedItems = activeStockItems.filter((item) => itemStatusValue(item) === "Listed");
-    return {
-      activeStock: activeStockItems.length,
-      stockCost: stockDashboard.stockCost,
-      listed: listedItems.length,
-      listedValue: listedItems.reduce((sum, item) => sum + expectedListingValue(item), 0),
-      soldComplete: salesWorkflow.counts.Sold + salesWorkflow.counts.Complete,
-    };
-  }, [activeStockItems, salesWorkflow.counts.Complete, salesWorkflow.counts.Sold, stockDashboard.stockCost]);
-
-  const dashboardSalesDataGapCount = useMemo(() => (
-    new Set(Object.values(salesDataGapQueues).flat()).size
-  ), [salesDataGapQueues]);
-
-  const dashboardRecentPurchases = useMemo(() => (
-    [...items]
-      .filter((item) => item.purchaseDate)
-      .sort((a, b) => String(b.purchaseDate).localeCompare(String(a.purchaseDate)))
-      .slice(0, 5)
-  ), [items]);
-
-  const dashboardRecentCompletedSales = useMemo(() => (
-    [...salesWorkflow.completedSales]
-      .filter((item) => item.saleDate)
-      .sort((a, b) => String(b.saleDate).localeCompare(String(a.saleDate)))
-      .slice(0, 5)
-  ), [salesWorkflow.completedSales]);
-
   const financeInputs = {items,expenses,batches:ebayImportBatches,records:normalizedEbayRecords,purchaseTransactions};
   const monthlyFinance = buildFinanceFoundation({...financeInputs,period:closingMonth});
   const annualFinance = buildFinanceFoundation({...financeInputs,period:String(financeYear)});
+  const dashboard = buildDashboard(financeInputs);
+  function openDashboardStock(queue) {openStockQueue("all");setStockIntakeFocus({queue,id:null});}
+  function openDashboardSales(queue,id=null) {openSalesQueue();setSalesDashboardFocus({queue,id});}
+  function openDashboardFinance(section) {if(section==="thisMonth")setClosingMonth(dashboard.month);if(section==="yearEnd")setFinanceYear(dashboard.year);openFinanceQueue(section); }
   const openFinanceImport = () => openFinanceQueue("reconciliation");
   const openFinanceExpenses = () => openFinanceQueue("expenses");
 
@@ -1905,7 +1885,7 @@ export default function ResellerItApp() {
               </div>
               <p className="rw-brand-tagline text-center font-semibold uppercase text-[#f0be45]">THE COMPLETE RESELLER SYSTEM.</p>
             </div>
-            <nav className="space-y-1.5">
+            <nav className="rw-main-nav" aria-label="Main navigation">
               <button type="button" aria-current={activeTab === "dashboard" ? "page" : undefined} onClick={() => setActiveTab("dashboard")} className={`w-full overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === "dashboard" ? "border-[#f0be45]/60 bg-white/8 shadow-[0_8px_22px_rgba(240,190,69,0.12)]" : "border-[#5a3028] bg-[#45251f] hover:border-[#f0be45]/35 hover:bg-white/7"}`}>
                 <div className="flex h-1.5">
                   <div className="flex-1 bg-[#b7412e]" />
@@ -1918,9 +1898,8 @@ export default function ResellerItApp() {
                   <p className="mt-0.5 text-base font-semibold text-[#fff7e8]">Dashboard</p>
                 </div>
               </button>
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
-                {modules.map(([key, label, stripeClass, accentClass, activeTextClass, activeBgClass, hoverClass]) => (
-                <button key={key} type="button" aria-current={activeTab === key ? "page" : undefined} onClick={() => { if (key === "stock") openStockQueue("all"); else setActiveTab(key); if (key === "finance") setActiveFinancePanel(null); if (key === "sales") { setActiveSalesPanel(null); setShowSalesDetails(false); setSalesEditItemId(null); } if (key === "tools") { setActiveToolPanel(null); setActiveToolInfoModal(null); } }} className={`overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === key ? `${activeBgClass} ${activeTextClass} shadow-[0_8px_18px_rgba(0,0,0,0.16)]` : `border-[#5a3028] bg-[#45251f] text-[#f3e6d6] ${hoverClass}`}`}>
+              {modules.map(([key, label, stripeClass, accentClass, activeTextClass, activeBgClass, hoverClass]) => (
+                <button key={key} type="button" aria-current={activeTab === key ? "page" : undefined} onClick={() => { if (key === "stock") openStockQueue("all"); else setActiveTab(key); if (key === "finance") setActiveFinancePanel(null); if (key === "sales") { setSalesDashboardFocus(null); setActiveSalesPanel(null); setShowSalesDetails(false); setSalesEditItemId(null); } if (key === "tools") { setActiveToolPanel(null); setActiveToolInfoModal(null); } }} className={`overflow-hidden rounded-2xl border text-left transition-all duration-150 hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0be45] ${activeTab === key ? `${activeBgClass} ${activeTextClass} shadow-[0_8px_18px_rgba(0,0,0,0.16)]` : `border-[#5a3028] bg-[#45251f] text-[#f3e6d6] ${hoverClass}`}`}>
                     <div className={`h-1.5 ${stripeClass}`} />
                     <div className="px-3 py-2.5 lg:px-2.5 lg:py-2.5">
                       <p className={`text-[11px] font-semibold uppercase tracking-wide ${activeTab === key ? activeTextClass : accentClass}`}>Section</p>
@@ -1928,7 +1907,6 @@ export default function ResellerItApp() {
                     </div>
                   </button>
                 ))}
-              </div>
             </nav>
 
             <section aria-labelledby="ai-tools-heading" className="rounded-3xl border border-[#5a3028] bg-[#45251f] p-3">
@@ -2997,114 +2975,12 @@ export default function ResellerItApp() {
             </div>
           )}
 
-          {activeTab === "dashboard" && (
-            <div className="grid gap-4" data-testid="dashboard-command-center">
-              <section className="overflow-hidden rounded-3xl border border-[#3f2b24]/40 bg-[#fff8ea] shadow-[0_18px_38px_rgba(41,37,36,0.1)]">
-                <div className="h-1.5 bg-gradient-to-r from-[#b7412e] via-[#f0be45] to-[#1f9d99]" />
-                <div className="p-4 sm:p-5">
-                  <div className="mb-4">
-                    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8f3124]">Current Position</p>
-                    <h2 className="mt-1 text-xl font-semibold text-stone-950">Your business at a glance</h2>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-7">
-                    {[
-                      ["Active Stock", dashboardPosition.activeStock, "Current inventory"],
-                      ["Stock Cost", money(dashboardPosition.stockCost), "Unsold inventory"],
-                      ["Listed", dashboardPosition.listed, "Listed inventory"],
-                      ["Listed Value", money(dashboardPosition.listedValue), "Listed inventory"],
-                      ["Sold / Complete", dashboardPosition.soldComplete, "Current statuses"],
-                      ["This Month Sales", money(monthlySummary.salesTotal), "Current month"],
-                      ["This Month Recorded Margin", money(monthlySummary.profit), "Known costs only"],
-                    ].map(([label, value, scope]) => (
-                      <div key={label} className="min-w-0 rounded-2xl border border-[#ddcdb5] bg-white/85 p-3 shadow-sm">
-                        <p className="text-[10px] font-bold uppercase tracking-wide text-stone-500">{label}</p>
-                        <p className="mt-1 truncate text-xl font-semibold text-stone-950 sm:text-2xl" title={String(value)}>{value}</p>
-                        <p className="mt-1 text-[11px] text-stone-500">{scope}</p>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-stone-200 bg-white/90 p-4 shadow-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Primary Actions</p>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                  {[
-                    ["Add Item", openNewItemEditor, "Create inventory"],
-                    ["Stock Control", () => openStockQueue("all"), "Open stock register"],
-                    ["Sales", () => openSalesQueue(), "Open Sales Hub"],
-                    ["Finance", () => { setActiveTab("finance"); setActiveFinancePanel(null); }, "Open Finance Hub"],
-                    ["Tools", () => { setActiveTab("tools"); setActiveToolPanel(null); }, "Open Tools Hub"],
-                  ].map(([label, action, description]) => (
-                    <button key={label} type="button" onClick={action} className="rounded-2xl border border-[#cdbb9d] bg-[#fffdf8] px-3 py-3 text-left transition hover:-translate-y-0.5 hover:border-[#6d493d] hover:bg-white hover:shadow-sm">
-                      <span className="block text-sm font-semibold text-stone-950">{label}</span>
-                      <span className="mt-1 block text-xs text-stone-500">{description}</span>
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-[#e9c89a] bg-[#fffaf0] p-4 shadow-sm">
-                <div className="flex items-end justify-between gap-3">
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#8f3124]">Attention Needed</p>
-                    <h2 className="mt-1 text-lg font-semibold text-stone-950">Work that needs a decision</h2>
-                  </div>
-                </div>
-                {todayWorkflow.readyToList.length || dashboardSalesDataGapCount || salesWorkflow.problemItems.length || todayWorkflow.needsListing.length || todayWorkflow.missingProof.length || complianceSummary.incomplete || complianceSummary.needsEigenbeleg ? (
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                    {[
-                      ["Ready for Listing", todayWorkflow.readyToList.length, () => openStockQueue("readyToList", "Ready for Listing")],
-                      ["Sales Data Gaps", dashboardSalesDataGapCount, () => openSalesQueue("sales_data_gaps")],
-                      ["Sales Issues", salesWorkflow.problemItems.length, () => openSalesQueue("problemItems")],
-                      ["Needs Listing Preparation", todayWorkflow.needsListing.length, () => openStockQueue("needsAttention", "Needs Listing Preparation")],
-                      ["Missing Proof", todayWorkflow.missingProof.length, () => openStockQueue("needsAttention", "Missing Proof")],
-                      ["Compliance Issues", complianceSummary.incomplete + complianceSummary.needsEigenbeleg, () => { setActiveTab("tools"); setActiveToolPanel("compliance_center"); }],
-                    ].filter(([, count]) => count > 0).map(([label, count, action]) => (
-                      <button key={label} type="button" onClick={action} className="flex items-center justify-between gap-3 rounded-2xl border border-orange-200 bg-white px-3 py-2.5 text-left transition hover:border-orange-300 hover:bg-orange-50">
-                        <span className="text-sm font-semibold text-stone-800">{label}</span>
-                        <span className="min-w-8 rounded-full bg-[#8f3124] px-2 py-1 text-center text-xs font-bold text-white">{count}</span>
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-900">Nothing currently needs attention.</p>
-                )}
-              </section>
-
-              <section>
-                <div className="mb-3">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">Recent Activity</p>
-                  <h2 className="mt-1 text-lg font-semibold text-stone-950">Latest purchases and completed sales</h2>
-                </div>
-                <div className="grid gap-4 lg:grid-cols-2">
-                  {[
-                    ["Recent Purchases", dashboardRecentPurchases, "purchaseDate", (item) => money(item.purchasePrice)],
-                    ["Recent Completed Sales", dashboardRecentCompletedSales, "saleDate", (item) => money(finalSaleValue(item))],
-                  ].map(([title, activityItems, dateKey, valueForItem]) => (
-                    <div key={title} className="rounded-3xl border border-stone-200 bg-white/90 p-4 shadow-sm">
-                      <h3 className="font-semibold text-stone-950">{title}</h3>
-                      {activityItems.length ? (
-                        <div className="mt-3 divide-y divide-stone-100">
-                          {activityItems.map((item) => (
-                            <button key={item.id} type="button" onClick={() => editItem(item)} className="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:bg-stone-50">
-                              <span className="min-w-0">
-                                <span className="block truncate text-sm font-semibold text-stone-800" title={item.name || "Untitled item"}>{item.name || "Untitled item"}</span>
-                                <span className="block text-xs text-stone-500">{item[dateKey]}</span>
-                              </span>
-                              <span className="shrink-0 text-sm font-semibold tabular-nums text-stone-950">{valueForItem(item)}</span>
-                            </button>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="mt-3 rounded-2xl bg-stone-50 px-4 py-5 text-sm text-stone-500">No {title.toLowerCase()} to show yet.</p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            </div>
-          )}
+          {activeTab === "dashboard" && <DashboardWorkspace model={dashboard}
+            onAdd={openNewItemEditor} onGpt={openGptItemImport} onStock={openDashboardStock}
+            onSales={openDashboardSales} onFinance={openDashboardFinance}
+            onPurchase={()=>{setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}}
+            onOpenItem={id=>{const item=items.find(i=>i.id===id);if(item)editItem(item);}}
+            onOpenSale={id=>openDashboardSales("orders",id)} />}
 
           {DISABLED_LEGACY_UI && activeTab === "dashboard" && (
             <div className="grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
@@ -3501,7 +3377,7 @@ export default function ResellerItApp() {
             </div>
           )}
 
-          {activeTab === "sales" && <WorkflowWorkspace key="sales-workspace" mode="sales" items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOther={() => openStockQueue("all")} onImport={() => openFinanceQueue("reconciliation")} onAdvanced={() => { if(showSalesDetails || activeSalesPanel){setShowSalesDetails(false);setActiveSalesPanel(null);setSalesEditItemId(null);}else setShowSalesDetails(true); }} advancedOpen={Boolean(showSalesDetails || activeSalesPanel)} />}
+          {activeTab === "sales" && <WorkflowWorkspace key="sales-workspace" mode="sales" salesDashboardFocus={salesDashboardFocus} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOther={() => openStockQueue("all")} onImport={() => openFinanceQueue("reconciliation")} onAdvanced={() => { if(showSalesDetails || activeSalesPanel){setShowSalesDetails(false);setActiveSalesPanel(null);setSalesEditItemId(null);}else setShowSalesDetails(true); }} advancedOpen={Boolean(showSalesDetails || activeSalesPanel)} />}
           {activeTab === "sales" && (showSalesDetails || activeSalesPanel || salesEditItemId) && (
             <div className="grid gap-4">
               <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

@@ -1024,9 +1024,9 @@ test("Stock Control queue links use active filters and primary navigation clears
   assert.match(source, /function openStockQueue\(section, issueFilter = "All items", status = "All statuses"\)/);
   assert.match(source, /setInventorySearch\(""\);[\s\S]*setInventoryIssueFilter\(issueFilter\);[\s\S]*setInventoryStatus\(status\);[\s\S]*setInventoryCategory\("All categories"\);[\s\S]*setInventoryClassification\("All classifications"\);[\s\S]*setInventoryTimelineMonth\(""\);/);
   assert.match(source, /if \(key === "stock"\) openStockQueue\("all"\)/);
-  assert.match(source, /openStockQueue\("readyToList", "Ready for Listing"\)/);
-  assert.match(source, /openStockQueue\("needsAttention", "Needs Listing Preparation"\)/);
-  assert.match(source, /openStockQueue\("needsAttention", "Missing Proof"\)/);
+  assert.match(source, /function openDashboardStock\(queue\) \{openStockQueue\("all"\);setStockIntakeFocus\(\{queue,id:null\}\)/);
+  assert.match(source, /onStock=\{openDashboardStock\}/);
+  assert.match(source, /onSales=\{openDashboardSales\}/);
   assert.match(source, /matchesStockIssueFilter\(item, inventoryIssueFilter\)/);
   assert.match(tableSource, /<option>Ready for Listing<\/option>/);
   assert.match(tableSource, /<option>Needs Listing Preparation<\/option>/);
@@ -1400,37 +1400,22 @@ test("Stock Control stock-register header is sticky inside its own scroll area",
   assert.match(tableSource, /stockResizeHandle\(key\)/);
 });
 
-test("Dashboard command center uses existing scoped calculations and navigation", () => {
-  const source = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-  const visibleDashboard = source.split('{activeTab === "dashboard" && (')[1].split('{DISABLED_LEGACY_UI && activeTab === "dashboard"')[0];
-
-  assert.match(source, /const listedItems = activeStockItems\.filter\(\(item\) => itemStatusValue\(item\) === "Listed"\);/);
-  assert.match(source, /listedValue: listedItems\.reduce\(\(sum, item\) => sum \+ expectedListingValue\(item\), 0\)/);
-  assert.match(source, /stockCost: stockDashboard\.stockCost/);
-  assert.match(source, /soldComplete: salesWorkflow\.counts\.Sold \+ salesWorkflow\.counts\.Complete/);
-  assert.match(visibleDashboard, /money\(monthlySummary\.salesTotal\)/);
-  assert.match(visibleDashboard, /money\(monthlySummary\.profit\)/);
-  assert.match(visibleDashboard, /\["Add Item", openNewItemEditor, "Create inventory"\]/);
-  assert.match(visibleDashboard, /openStockQueue\("all"\)/);
-  assert.match(visibleDashboard, /openSalesQueue\(\)/);
-  assert.match(visibleDashboard, /setActiveTab\("finance"\)/);
-  assert.match(visibleDashboard, /setActiveTab\("tools"\)/);
-  assert.doesNotMatch(visibleDashboard, />Import</);
-  assert.doesNotMatch(visibleDashboard, /Draft Listings/);
-});
-
-test("Dashboard attention and activity selectors remain read-only", () => {
-  const source = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
-
-  assert.match(source, /Object\.values\(salesDataGapQueues\)\.flat\(\)/);
-  assert.match(source, /salesWorkflow\.problemItems\.length/);
-  assert.match(source, /todayWorkflow\.needsListing\.length/);
-  assert.match(source, /todayWorkflow\.missingProof\.length/);
-  assert.match(source, /\[\.\.\.items\][\s\S]*?String\(b\.purchaseDate\)\.localeCompare\(String\(a\.purchaseDate\)\)[\s\S]*?\.slice\(0, 5\)/);
-  assert.match(source, /\[\.\.\.salesWorkflow\.completedSales\][\s\S]*?String\(b\.saleDate\)\.localeCompare\(String\(a\.saleDate\)\)[\s\S]*?\.slice\(0, 5\)/);
-  assert.match(source, /\{startupLoadWarning && \(/);
-  assert.doesNotMatch(source, /items\.sort\(/);
-  assert.doesNotMatch(source, /salesWorkflow\.completedSales\.sort\(/);
+test("Dashboard command center uses source-scoped calculations and direct operational navigation", () => {
+  const app = readFileSync(new URL("../src/App.jsx", import.meta.url), "utf8");
+  const dashboard = readFileSync(new URL("../src/components/inventory/DashboardWorkspace.jsx", import.meta.url), "utf8");
+  const workspace = readFileSync(new URL("../src/components/inventory/WorkflowWorkspace.jsx", import.meta.url), "utf8");
+  assert.match(app, /const dashboard = buildDashboard\(financeInputs\)/);
+  assert.match(app, /onAdd=\{openNewItemEditor\}/);
+  assert.match(app, /onFinance=\{openDashboardFinance\}/);
+  assert.match(app, /setSalesDashboardFocus\(\{queue,id\}\)/);
+  assert.match(app, /salesDashboardFocus=\{salesDashboardFocus\}/);
+  assert.match(workspace, /const focus=sales\?salesDashboardFocus:stockIntakeFocus/);
+  assert.match(dashboard, /<IncomePeriod name="This month"/);
+  assert.match(dashboard, /<IncomePeriod name="This year"/);
+  assert.match(dashboard, /stock\("missing_price"\)/);
+  assert.match(dashboard, /sales\("unmatched"\)/);
+  assert.match(dashboard, /data-testid="dashboard-command-center"/);
+  assert.doesNotMatch(dashboard, /localStorage|persist\(/);
 });
 
 test("duplicate draft clears sale, shipping, refund, fee, tracking, platform fields", () => {
