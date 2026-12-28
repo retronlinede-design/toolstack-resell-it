@@ -24,7 +24,7 @@ test("preview distinguishes current source content from saved output, and copy r
   assert.match(studio,/showSourcePreview \? fresh : actual/);
   assert.match(studio,/sanitizeHtmlPreview\(preview\.htmlDescription\)/);
   assert.match(studio,/disabled=\{descriptionBlocked\}/);
-  assert.match(studio,/onCopyText\("HTML description", html\)/);
+  assert.match(studio,/onCopyText\("HTML description", html, "html"\)/);
   assert.match(studio,/Photos (?:→|.*) eBay directly/);
   const base={name:"Radio",language:"de",ebay:{conditionText:"Gebraucht."},productDescriptionText:"Tragbares Radio",chosenListingPrice:"30",shippingNotes:"DHL"};
   const old=generateListingDraft(base,{preferSaved:false});

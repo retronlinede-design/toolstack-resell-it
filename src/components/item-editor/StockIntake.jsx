@@ -42,7 +42,7 @@ export function StockIntake({form,setForm,items,onSave,onClose,onOpenExisting}) 
          <Field {...fields} field="sourceName" label="Source / seller"/>
          <Field {...fields} field="sourceLocation" label="Acquisition location"/>
          <Pick {...fields} field="paymentMethod" label="Payment method" values={["Cash","Card","PayPal","Bank transfer","Other"]}/>
-         <Field {...fields} field="notes" label="Acquisition notes" className="si-full"/>
+         <Field {...fields} field="notes" label="Acquisition notes (private)" className="si-full"/>
        </Section>
        <Section number="03" title="Stock & classification" sub="Separate possession, intended use and listing status.">
          <Select label="Physical stock" value={form.stockWorkflow?.stock??"unknown"} onChange={e=>change("stockWorkflow",{...form.stockWorkflow,stock:e.target.value})}><option value="unknown">Not yet verified</option><option value="available">In stock — confirmed</option><option value="personal">Personal collection — not for sale</option></Select>

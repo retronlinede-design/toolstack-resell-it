@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   conditionNeedsReview, conditionReviewKey, outputNeedsReview, outputReviewKey,
-  listingCopyBlockReason, validListingPrice, generateListingDraft, generatedConditionText,
+  listingCopyBlockReason, listingContainsPrivateNotes, validListingPrice, generateListingDraft, generatedConditionText,
   generatedListingTitle, generatedConditionFromFacts, hasListingPreviewInput, listingReadiness,
 } from "../../ebayListingTemplate.js";
 import {
@@ -45,15 +45,16 @@ export function EbayStudio({
 }) {
   const [stage, setStage] = useState(() => form.productDescriptionText || form.ebayTitle || form.listingTitle ? 1 : 0);
   const [savedPreview, setSavedPreview] = useState(false);
+  const privacyBlocked = listingContainsPrivateNotes(form);
   const conditionReview = conditionNeedsReview(form);
   const outputReview = outputNeedsReview(form);
   const readiness = listingReadiness(form);
   const priceReady = validListingPrice(form.chosenListingPrice);
-  const conditionBlocked = Boolean(listingCopyBlockReason(form, "condition"));
+  const conditionBlocked = Boolean(listingCopyBlockReason(form, "condition", generatedConditionText(form)));
   const descriptionBlocked = Boolean(listingCopyBlockReason(form, "html")) || !priceReady;
   const title = form.ebayTitle || form.listingTitle || generatedListingTitle(form);
   const titleLength = Array.from(title).length;
-  const titleBlocked = !String(title).trim() || titleLength > 80;
+  const titleBlocked = !String(title).trim() || titleLength > 80 || Boolean(listingCopyBlockReason(form, "title", title));
   const actual = generateListingDraft(form);
   const fresh = generateListingDraft(form, { preferSaved: false });
   // When saved copy is stale, show the current source-derived preview but never
@@ -79,7 +80,7 @@ export function EbayStudio({
     <nav className="ls-steps" aria-label="Listing steps">
       {steps.map(([key, label, detail], i) => <button key={key} type="button" className={i === stage ? "ls-step active" : "ls-step"} aria-current={i === stage ? "step" : undefined} onClick={() => setStage(i)}><b>{i + 1}</b><span><strong>{label}</strong><small>{detail}</small></span></button>)}
     </nav>
-    {(conditionReview || outputReview) && <div className="ls-notice ls-warning" role="alert"><strong>Review required before copying.</strong> {conditionReview && "Check condition wording against the recorded facts. "}{outputReview && "Saved description differs from current item details. "}<button type="button" className="ls-link" onClick={() => setStage(2)}>Review the final listing</button></div>}
+    {(conditionReview || outputReview) && <div className="ls-notice ls-warning" role="alert"><strong>Review required before copying.</strong> {conditionReview && "Check condition wording against the recorded facts. "}{privacyBlocked ? "Internal notes are present in listing copy; clean them before copying. " : outputReview && "Saved description differs from current item details. "}<button type="button" className="ls-link" onClick={() => setStage(2)}>Review the final listing</button></div>}
     <div className="ls-grid">
       <div className="ls-panel">
         <div className="ls-panel-heading"><div><p className="ls-kicker">Step {stage + 1} / 3</p><h3>{["Item identity & condition", "Review & price", "Final eBay listing"][stage]}</h3></div><span className="ls-chip">{["Physical facts", "GPT handoff", "Buyer-facing copy"][stage]}</span></div>
@@ -132,15 +133,15 @@ export function EbayStudio({
               <p>Update condition wording, or explicitly confirm that the recorded facts are accurately disclosed.</p><button className="ls-button secondary" type="button" onClick={() => setForm(current => ({ ...current, conditionReviewKey: conditionReviewKey(current) }))}>Confirm condition wording reviewed</button></div>}
             {!ebayConditionText(form).trim() && generatedConditionFromFacts(form) && <button className="ls-button secondary" type="button" onClick={() => setForm(current => ({ ...current, ebay: { ...(current.ebay || {}), conditionText: generatedConditionFromFacts(current) } }))}>Use recorded condition facts</button>}
             <Field label="Shipping Notes" value={form.shippingNotes} onChange={change("shippingNotes")} hint="Photos are uploaded directly to eBay, not ResellIt." />
-            <Fold label="Additional Notes" open={listingAdditionalNotesOpen} onToggle={onToggleListingAdditionalNotes}><Field label="Notes" value={form.notes} onChange={change("notes")} /></Fold>
+            <Fold label="Buyer Notes (public)" open={listingAdditionalNotesOpen} onToggle={onToggleListingAdditionalNotes}><Field label="Buyer Notes" value={form.buyerNotes} onChange={change("buyerNotes")} hint="Visible to buyers. Purchase, receipt and acquisition notes are private and stay in Purchase." /></Fold>
             <Fold label="Advanced / Language" open={listingLanguageOpen} onToggle={onToggleListingLanguage}><Select label="Language" value={normalizeListingLanguageValue(form)} onChange={e => setForm(current => ({ ...current, language: e.target.value, listingLanguage: languageLabel(e.target.value) }))}>{languageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Fold>
             <div className="ls-notice"><strong>{readiness === "Ready" ? "Listing checks passed." : "Check the listing before copying."}</strong> {priceHint || "ResellIt generates both plain and HTML descriptions. Generate Locally explicitly refreshes stored output; existing descriptions are never rewritten automatically."}</div>
             <button type="button" className="ls-button" onClick={onGenerateFullListingPack}>Generate Locally</button>
-            {outputReview && <div className="ls-notice ls-warning" role="alert"><strong>Saved listing output differs from current item details.</strong><p>Generate Locally to refresh both descriptions, or review the saved HTML and plain text before retaining custom wording.</p><button type="button" className="ls-button secondary" onClick={() => { setSavedPreview(true); if (!listingAdvancedOutputOpen) onToggleListingAdvancedOutput(); }}>Review saved descriptions</button><button type="button" disabled={conditionReview || !savedPreview || !listingAdvancedOutputOpen} onClick={() => setForm(current => ({ ...current, outputReviewKey: outputReviewKey(current) }))} className="ls-button secondary">Confirm saved descriptions reviewed</button></div>}
+            {outputReview && <div className="ls-notice ls-warning" role="alert"><strong>{privacyBlocked ? "Private notes detected in listing copy." : "Saved listing output differs from current item details."}</strong><p>{privacyBlocked ? "Regenerate clean descriptions or remove the private wording from both saved outputs and any buyer-facing fields. Internal purchase notes remain unchanged. Review alone cannot unblock private text." : "Generate Locally to refresh both descriptions, or review the saved HTML and plain text before retaining custom wording."}</p><button type="button" className="ls-button secondary" onClick={() => { setSavedPreview(true); if (!listingAdvancedOutputOpen) onToggleListingAdvancedOutput(); }}>Review saved descriptions</button><button type="button" disabled={privacyBlocked || conditionReview || !savedPreview || !listingAdvancedOutputOpen} onClick={() => setForm(current => ({ ...current, outputReviewKey: outputReviewKey(current) }))} className="ls-button secondary">Confirm saved descriptions reviewed</button></div>}
             <Fold label="Advanced Output" open={listingAdvancedOutputOpen} onToggle={onToggleListingAdvancedOutput}><div className="ls-stack">
               <Field label="Generated Plain Description" value={form.generatedPlainDescription || form.descriptionText} onChange={e => setForm(current => ({ ...current, generatedPlainDescription: e.target.value, descriptionText: e.target.value }))} rows={5} />
               <Field label="Raw Generated HTML" value={form.generatedHtmlDescription || form.htmlDescription} onChange={e => setForm(current => ({ ...current, generatedHtmlDescription: e.target.value, htmlDescription: e.target.value }))} rows={5} mono />
-              <div className="ls-buttons"><button type="button" className="ls-button secondary" disabled={descriptionBlocked} title={descriptionReason} onClick={() => onCopyText(formListingLabels.description.toLowerCase(), plain)}>Copy Plain Description</button><button type="button" className="ls-button secondary" onClick={() => onCopyText("shipping notes", form.shippingNotes || "")}>Copy Shipping Notes</button></div>
+              <div className="ls-buttons"><button type="button" className="ls-button secondary" disabled={descriptionBlocked} title={descriptionReason} onClick={() => onCopyText(formListingLabels.description.toLowerCase(), plain, "plain")}>Copy Plain Description</button><button type="button" className="ls-button secondary" onClick={() => onCopyText("shipping notes", form.shippingNotes || "", "shipping")}>Copy Shipping Notes</button></div>
             </div></Fold>
           </div>}
         </div>
@@ -152,9 +153,9 @@ export function EbayStudio({
       <aside className="ls-preview-column">
         <div className="ls-panel">
           <header className="ls-panel-heading"><div><p className="ls-kicker">Buyer-facing output</p><h3>{normalizeListingLanguageValue(form) === "de" ? "German listing preview" : "Listing preview"}</h3><span>ResellIt's branded template</span></div><span className="ls-chip">{normalizeListingLanguageValue(form).toUpperCase()}</span></header>
-          <div className="ls-copybar"><button type="button" disabled={titleBlocked} title={titleBlocked ? "Title must be 1–80 characters" : ""} onClick={() => onCopyText("title", title)} className="ls-button secondary">Copy Title</button>
-            <button type="button" disabled={conditionBlocked} title={listingCopyBlockReason(form, "condition")} onClick={() => onCopyText(formListingLabels.condition.toLowerCase(), actual.condition)} className="ls-button secondary">Copy Condition</button>
-            <button type="button" disabled={descriptionBlocked} title={descriptionReason} onClick={() => onCopyText("HTML description", html)} className="ls-button teal">Copy HTML Description</button></div>
+          <div className="ls-copybar"><button type="button" disabled={titleBlocked} title={listingCopyBlockReason(form, "title", title) || (titleBlocked ? "Title must be 1-80 characters" : "")} onClick={() => onCopyText("title", title, "title")} className="ls-button secondary">Copy Title</button>
+            <button type="button" disabled={conditionBlocked} title={listingCopyBlockReason(form, "condition", actual.condition)} onClick={() => onCopyText(formListingLabels.condition.toLowerCase(), actual.condition, "condition")} className="ls-button secondary">Copy Condition</button>
+            <button type="button" disabled={descriptionBlocked} title={descriptionReason} onClick={() => onCopyText("HTML description", html, "html")} className="ls-button teal">Copy HTML Description</button></div>
           <div className="ls-preview-meta"><div><span>Chosen listing price</span><strong>{money(form.chosenListingPrice)}</strong></div><ListingReadinessBadge item={form} /></div>
           {outputReview && <div className="ls-compare"><span>{showSourcePreview ? "Current source preview — not saved for copying" : "Saved listing output — needs review"}</span><div className="ls-buttons"><button type="button" className="ls-button secondary" aria-pressed={!savedPreview} onClick={() => setSavedPreview(false)}>Current draft</button><button type="button" className="ls-button secondary" aria-pressed={savedPreview} onClick={() => setSavedPreview(true)}>Saved output</button></div></div>}
           {hasListingPreviewInput(form) ? <div className="ls-buyer-preview" dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(preview.htmlDescription) }} /> : <div className="ls-empty-preview">Add item facts or import a GPT package to preview your listing.</div>}

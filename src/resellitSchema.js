@@ -188,6 +188,7 @@ export const emptyItem = {
   defectsNotes: "",
   testedStatus: "Not specified",
   shippingNotes: "",
+  buyerNotes: "",
   photoChecklist: defaultPhotoChecklist,
   priceResearchLow: "",
   priceResearchMid: "",
@@ -473,6 +474,7 @@ export function normalizeItem(item) {
   next.suggestedListingPrice = next.suggestedListingPrice || next.chosenListingPrice || "";
   next.minimumAcceptPrice = next.minimumAcceptPrice || "";
   next.researchConfidence = researchConfidenceOptions.includes(next.researchConfidence) ? next.researchConfidence : "low";
+  next.buyerNotes = typeof next.buyerNotes === "string" ? next.buyerNotes : "";
   next.generatedPlainDescription = next.generatedPlainDescription || next.descriptionText || "";
   next.generatedHtmlDescription = next.generatedHtmlDescription || next.htmlDescription || "";
   next.descriptionText = next.descriptionText || next.generatedPlainDescription || "";

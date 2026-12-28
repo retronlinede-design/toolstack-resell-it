@@ -289,7 +289,7 @@ export function generateHtmlDescription(item, { preferSaved = true } = {}) {
   const included = includedAccessoryNames(item.includedAccessories, item.includedItems);
   const shippingLines = [listingShippingText(item)];
   const notes = [
-    item.notes,
+    item.buyerNotes,
     itemClassification(item) === "Private Sale / Personal Collection" && privateSellerNote(item),
   ].filter(Boolean);
   const notesLines = notes.length ? notes : [isGermanListing(item) ? "Keine weiteren Hinweise." : "No additional notes."];
@@ -329,7 +329,7 @@ function generatedPlainDescription(item, condition) {
   const productLines = productDescriptionLines(item);
   const includedLines = includedAccessoryNames(item.includedAccessories, item.includedItems);
   const notesLines = [
-    item.notes,
+    item.buyerNotes,
     itemClassification(item) === "Private Sale / Personal Collection" && privateSellerNote(item),
   ].filter(Boolean);
   const sections = [
@@ -406,20 +406,66 @@ export function conditionNeedsReview(item) {
   return Object.entries(flags).some(([key, checked]) => checked && !(defectTerms[key] || []).some(term => manual.includes(term)));
 }
 
+
+const privateNotesMessage = "Buyer-facing copy contains internal purchase or proof notes. Remove those details or regenerate clean descriptions before copying.";
+
+// Compare the generated template's escaped text and rendered HTML text to the
+// private fields. Never include these fields in a buyer-facing draft.
+function decodedListingText(value) {
+  return String(value || "")
+    .replace(/<br\s*\/?\s*>|<\/(?:p|div|li|h[1-6])\s*>/gi, " ")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&(?:#(\d+)|#x([0-9a-f]+)|(amp|lt|gt|quot|apos|nbsp));/gi, (whole, dec, hex, named) => {
+      if (named) return {amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" "}[named.toLowerCase()] ?? whole;
+      const number = dec ? Number(dec) : parseInt(hex,16);
+      return Number.isInteger(number) && number >= 0 && number <= 0x10ffff ? String.fromCodePoint(number) : whole;
+    });
+}
+function privateNotesMatch(item, value) {
+  const candidates = [comparableText(value), comparableText(decodedListingText(value))];
+  const internal = [item.notes, item.proofNotes, item.noReceiptReason].filter(Boolean).flatMap(note => {
+    const text = String(note);
+    return [text, ...text.split(/\r?\n/).filter(line=>line.trim().length >= 12)];
+  }).map(comparableText).filter(note=>note.length > 1);
+  // Very short notes (e.g. a cost of "5") should not match parts of other
+  // words or numbers. Longer note text is checked as an exact substring.
+  const word = /[\p{L}\p{N}]/u;
+  return internal.some(note => candidates.some(candidate => {
+    let index = candidate.indexOf(note);
+    while(index !== -1) {
+      if(note.length > 6 || (!word.test(candidate[index-1] || "") && !word.test(candidate[index+note.length] || ""))) return true;
+      index = candidate.indexOf(note,index+1);
+    }
+    return false;
+  }));
+}
+export function listingContainsPrivateNotes(item) {
+  const saved = generateListingDraft(item);
+  const fresh = generateListingDraft(item, { preferSaved: false });
+  return [...Object.values(saved), ...Object.values(fresh), item.shippingNotes]
+    .some(value => privateNotesMatch(item, value));
+}
+
 export function outputReviewKey(item) {
   const fresh = generateListingDraft(item, { preferSaved: false });
   const saved = generateListingDraft(item);
-  return reviewKey([fresh, saved, conditionReviewKey(item)]);
+  return reviewKey(["buyer-copy-privacy-v2", fresh, saved, conditionReviewKey(item), item.notes || "", item.proofNotes || "", item.noReceiptReason || ""]);
 }
 
 export function outputNeedsReview(item) {
+  if (listingContainsPrivateNotes(item)) return true;
   const fresh = generateListingDraft(item, { preferSaved: false });
   const saved = generateListingDraft(item);
   const differs = saved.description !== fresh.description || saved.htmlDescription !== fresh.htmlDescription;
   return differs && item.outputReviewKey !== outputReviewKey(item);
 }
 
-export function listingCopyBlockReason(item, kind) {
+export function listingCopyBlockReason(item, kind, candidate) {
+  if (candidate === undefined) {
+    const draft = generateListingDraft(item);
+    candidate = ({title:draft.title, condition:draft.condition, plain:draft.description, html:draft.htmlDescription, shipping:item.shippingNotes})[kind];
+  }
+  if ((["plain", "html"].includes(kind) && listingContainsPrivateNotes(item)) || privateNotesMatch(item, candidate)) return privateNotesMessage;
   if (["condition", "plain", "html"].includes(kind) && conditionNeedsReview(item)) return "Review condition wording against the recorded condition and defects before copying.";
   if (["plain", "html"].includes(kind) && outputNeedsReview(item)) return "Saved listing output differs from current item details. Regenerate or explicitly review it before copying.";
   return "";
@@ -458,7 +504,8 @@ export function listingWarnings(item) {
   return [
     ...checks.filter(([, done]) => !done).map(([label]) => label === "Price" ? "Chosen listing price must be a positive EUR amount" : `${label} is missing`),
     conditionNeedsReview(item) && "Condition wording needs review against recorded condition and defects",
-    outputNeedsReview(item) && "Saved listing output differs from current item details; regenerate or review before copying",
+    listingContainsPrivateNotes(item) && privateNotesMessage,
+    !listingContainsPrivateNotes(item) && outputNeedsReview(item) && "Saved listing output differs from current item details; regenerate or review before copying",
     pack.title.length > 80 && "Title is over 80 characters",
     hasLanguageMismatch(item) && "Language may not match the selected listing language",
   ].filter(Boolean);
@@ -483,5 +530,5 @@ export function listingReadiness(item) {
 }
 
 export function hasListingPreviewInput(item) {
-  return Boolean(item.generatedHtmlDescription || item.htmlDescription || item.generatedPlainDescription || item.descriptionText || generatedListingTitle(item) || item.conditionGrade || item.conditionNotes || item.defectsNotes || includedAccessoryNames(item.includedAccessories, item.includedItems).length || item.shippingNotes || item.notes || item.productDescriptionText || item.compatibilityInfo || item.keyFeatures);
+  return Boolean(item.generatedHtmlDescription || item.htmlDescription || item.generatedPlainDescription || item.descriptionText || generatedListingTitle(item) || item.conditionGrade || item.conditionNotes || item.defectsNotes || includedAccessoryNames(item.includedAccessories, item.includedItems).length || item.shippingNotes || item.buyerNotes || item.productDescriptionText || item.compatibilityInfo || item.keyFeatures);
 }

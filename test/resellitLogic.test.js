@@ -234,6 +234,7 @@ test("emptyItem and defaultItem schema shape remains stable", () => {
     "defectsNotes",
     "testedStatus",
     "shippingNotes",
+    "buyerNotes",
     "photoChecklist",
     "priceResearchLow",
     "priceResearchMid",
