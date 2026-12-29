@@ -49,12 +49,12 @@ test("transaction evidence readiness supports direct transaction links and evide
     { id: "missing", evidenceIds: [] },
   ];
   const evidence = [
-    { id: "invoice-1", purchaseTransactionId: "direct" },
-    { id: "invoice-2", purchaseTransactionId: "" },
+    { id: "invoice-1", purchaseTransactionId: "direct", fileName:"invoice.pdf" },
+    { id: "invoice-2", purchaseTransactionId: "", documentNumber:"R-2" },
     { id: "item-proof", itemId: "item-1", purchaseTransactionId: "" },
   ];
   assert.deepEqual(auditPurchaseEvidenceReadiness(transactions, evidence).map((entry) => entry.status), [
-    "Document Present", "Document Present", "Missing Document",
+    "Reference recorded", "Reference recorded", "Missing reference",
   ]);
   assert.equal(evidence[2].itemId, "item-1");
 });
@@ -72,7 +72,7 @@ test("purchase health reports balanced, under, over, integrity, and evidence cou
       { id: "c", purchaseTransactionId: "over", itemId: "three", allocatedPurchaseCost: "11" },
     ],
     items: [{ id: "one", purchasePrice: "10" }, { id: "two", purchasePrice: "9" }, { id: "three", purchasePrice: "11" }],
-    evidenceRecords: [{ id: "proof", purchaseTransactionId: "balanced" }],
+    evidenceRecords: [{ id: "proof", purchaseTransactionId: "balanced", documentNumber:"INV-1" }],
   };
   const before = structuredClone(input);
   const result = buildPurchaseFinanceDiagnostics(input);

@@ -1,22 +1,23 @@
-import { inMonth, normalizeEvidenceRecord, normalizeExpense, number, validateEvidenceRecord } from "./resellitSchema.js";
+import { costCents, expenseProof, validateFinancialEvidence, validFinanceDate } from "./financeEvidence.js";
+import { inMonth, normalizeEvidenceRecord, normalizeExpense, validateEvidenceRecord } from "./resellitSchema.js";
 
 function populated(value) {
   return value !== undefined && value !== null && String(value).trim() !== "";
 }
 
-export function filterExpenses(expenses = [], { month = "", category = "All categories", businessClassification = "All classifications", proofStatus = "All proof statuses" } = {}) {
+export function filterExpenses(expenses = [], { month = "", category = "All categories", businessClassification = "All classifications", proofStatus = "All proof statuses", evidenceRecords = [] } = {}) {
   return expenses.filter((expense) => {
     if (month && !inMonth(expense.date, month)) return false;
     if (category !== "All categories" && expense.category !== category) return false;
     if (businessClassification !== "All classifications" && expense.businessClassification !== businessClassification) return false;
-    if (proofStatus === "Proof recorded" && !(expense.receiptAvailable === "Yes" || expense.documentNumber || expense.evidenceIds?.length)) return false;
-    if (proofStatus === "Missing proof" && (expense.receiptAvailable === "Yes" || expense.documentNumber || expense.evidenceIds?.length)) return false;
+    if (proofStatus === "Proof recorded" && !expenseProof(expense,evidenceRecords)) return false;
+    if (proofStatus === "Missing proof" && expenseProof(expense,evidenceRecords)) return false;
     return true;
   });
 }
 
 export function expenseTotal(expenses = []) {
-  return expenses.reduce((sum, expense) => sum + number(expense.amount), 0);
+  return expenses.reduce((sum, expense) => sum + (String(expense.currency||"EUR").toUpperCase()==="EUR"?(costCents(expense.amount)??0):0), 0)/100;
 }
 
 export function auditExpenseIssues(expenses = [], evidenceRecords = []) {
@@ -27,8 +28,10 @@ export function auditExpenseIssues(expenses = [], evidenceRecords = []) {
     const issues = [];
     if (!expense.description.trim()) issues.push("missing_description");
     if (!populated(expense.amount)) issues.push("missing_amount");
+    else if (costCents(expense.amount)===null||costCents(expense.amount)<=0||expense.currency!=="EUR") issues.push("invalid_amount");
+    if (source.date&&!validFinanceDate(source.date)) issues.push("invalid_date");
     if (!expense.businessClassification || expense.businessClassification === "review") issues.push("classification_review");
-    if (expense.receiptAvailable === "Yes" && !expense.documentNumber && !expense.evidenceIds.length && !expense.receiptNotes.trim() && !expense.notes.trim()) issues.push("receipt_without_reference");
+    if (!expenseProof(expense,evidenceRecords)) issues.push(expense.receiptAvailable==="Yes"?"receipt_without_reference":"missing_proof");
     if (linkedEvidenceMissing.length) issues.push("linked_evidence_missing");
     if (expense.businessClassification === "business" && !expense.vendorName.trim()) issues.push("business_vendor_missing");
     return { expenseId: expense.id, issues, linkedEvidenceMissing };
@@ -47,7 +50,7 @@ export function createExpenseEvidenceRecord(values, expenseId, id, timestamp) {
     createdAt: timestamp,
     updatedAt: timestamp,
   });
-  return { record, errors: validateEvidenceRecord(record) };
+  return { record, errors: [...validateEvidenceRecord(record),...validateFinancialEvidence(record)] };
 }
 
 export function updateExpenseEvidenceRecord(current, values, timestamp) {
@@ -61,5 +64,5 @@ export function updateExpenseEvidenceRecord(current, values, timestamp) {
     createdAt: current.createdAt,
     updatedAt: timestamp,
   });
-  return { record, errors: validateEvidenceRecord(record) };
+  return { record, errors: [...validateEvidenceRecord(record),...validateFinancialEvidence(record)] };
 }

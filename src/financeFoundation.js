@@ -1,3 +1,4 @@
+import { expenseProof } from "./financeEvidence.js";
 import { payoutStatus } from "./payoutReconciliation.js";
 import { isSoldStatus, platformFees } from "./resellitLogic.js";
 import { parseIntakeMoney, localDate, validIntakeDate } from "./stockIntake.js";
@@ -101,7 +102,7 @@ export function expenseOverlap(expense,{batches=[],items=[],purchaseTransactions
   if(item&&expense.category==="Packaging"&&amount!==null&&moneyCents(item.packagingCost)===amount)return "Matches packaging already recorded on this item.";
   if(item&&expense.category==="Platform/service costs"&&amount!==null&&Math.round(platformFees(item)*100)===amount)return "Matches platform fees already recorded on this item.";
   if(item&&expense.category==="Shipping supplies"&&amount!==null&&(moneyCents(item.actualShippingCost)??moneyCents(item.shippingCost))===amount)return "Matches shipping already recorded on this item; review the charge.";
-  const purchase=purchaseTransactions.find(p=>p.id===expense.purchaseTransactionId);
+  const purchase=purchaseTransactions.find(p=>p.id===expense.purchaseTransactionId||(trim(expense.documentNumber)&&fold(p.invoiceNumber)===fold(expense.documentNumber)&&fold(p.supplierName)===fold(expense.vendorName)));
   if(purchase&&amount!==null&&[purchase.totalAmount,purchase.total,purchase.grossTotal,purchase.purchaseTotal].some(v=>moneyCents(v)===amount))return "Matches a linked purchase total; review before adding another cost.";
   return "";
 }
@@ -113,7 +114,9 @@ export function validateFinanceExpense(expense,{expenses=[],evidenceRecords=[],b
   if(expense.documentDate&&!validIntakeDate(expense.documentDate,today))errors.push("Enter a valid document date no later than today.");
   if(moneyCents(expense.amount)===null||moneyCents(expense.amount)<=0)errors.push("Enter a positive amount, e.g. 12,50.");
   if(trim(expense.currency).toUpperCase()!=="EUR")errors.push("Only EUR is supported until currency conversion is implemented.");
-  if(expense.receiptAvailable==="Yes"&&!trim(expense.documentNumber)&&!evidenceRecords.some(e=>expense.evidenceIds?.includes(e.id)&&(e.fileName||e.externalPath||e.externalUrl||e.documentNumber)))errors.push("Add a document number or linked evidence reference, or mark receipt unavailable.");
+  if(expense.receiptAvailable==="Yes"&&!expenseProof(expense,evidenceRecords))errors.push("Add a document number or linked evidence reference, or mark receipt unavailable.");
+  if(expense.linkedItemId&&!items.some(i=>i.id===expense.linkedItemId))errors.push("Linked stock record is missing.");
+  if(expense.purchaseTransactionId&&!purchaseTransactions.some(p=>p.id===expense.purchaseTransactionId))errors.push("Linked purchase record is missing.");
   if(expenses.some(e=>e.id!==expense.id&&e.date===expense.date&&moneyCents(e.amount)===moneyCents(expense.amount)&&fold(e.description)===fold(expense.description)&&fold(e.vendorName)===fold(expense.vendorName)))errors.push("A matching expense already exists. Edit it or distinguish the separate expense.");
   const overlap=expenseOverlap(expense,{batches,items,purchaseTransactions});
   if(overlap)errors.push(overlap);

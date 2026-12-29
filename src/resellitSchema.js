@@ -1,3 +1,4 @@
+import { exactPurchaseReconciliation } from "./financeEvidence.js";
 import { normalizeIncludedAccessories } from "./includedAccessories.js";
 
 export const MAX_LEGACY_PROOF_IMAGE_BYTES = 250 * 1024;
@@ -691,20 +692,7 @@ export function validatePurchaseIntegrity({ purchaseTransactions = [], purchaseA
 }
 
 export function reconcilePurchaseTransaction(transaction, purchaseAllocations = []) {
-  const normalizedTransaction = normalizePurchaseTransaction(transaction);
-  const allocations = normalizePurchaseAllocations(purchaseAllocations)
-    .filter((allocation) => allocation.purchaseTransactionId === normalizedTransaction.id);
-  const grossTotal = number(normalizedTransaction.grossTotal);
-  const allocatedTotal = allocations.reduce((sum, allocation) => sum + number(allocation.allocatedPurchaseCost), 0);
-  const rawDifference = grossTotal - allocatedTotal;
-  const difference = Math.round((rawDifference + Number.EPSILON) * 100) / 100;
-  return {
-    grossTotal,
-    allocatedTotal,
-    difference,
-    allocationCount: allocations.length,
-    isBalanced: Math.abs(rawDifference) < PURCHASE_RECONCILIATION_TOLERANCE,
-  };
+  return exactPurchaseReconciliation(transaction, purchaseAllocations);
 }
 
 export function normalizePurchaseRecord(record) {

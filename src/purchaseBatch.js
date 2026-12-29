@@ -1,3 +1,4 @@
+import { purchaseInputIssues, allocationInputIssues, normalizeCostText } from "./financeEvidence.js";
 import {
   DEFAULT_CLASSIFICATION,
   emptyItem,
@@ -33,7 +34,7 @@ export function validateStockRowDrafts(rows = []) {
     else if (seenIds.has(String(row.tempId))) errors.push(`${label}: duplicate temporary row ID`);
     seenIds.add(String(row.tempId || ""));
     if (!String(row.name || "").trim()) errors.push(`${label}: Item Name is required`);
-    if (row.allocatedPurchaseCost === undefined || row.allocatedPurchaseCost === null || String(row.allocatedPurchaseCost).trim() === "") errors.push(`${label}: Allocated Purchase Cost is required`);
+    errors.push(...allocationInputIssues(row).map(e=>label+": "+e));
   });
   return errors;
 }
@@ -63,9 +64,7 @@ export function preparePurchaseWithItems({ transactionDraft, stockRows, requireB
   const transactionForValidation = normalizePurchaseTransaction({ ...transactionDraft, id: "__validation__" });
   const errors = [
     ...validatePurchaseTransaction(transactionForValidation).filter((error) => error !== "id is required"),
-    ...(!String(transactionDraft?.purchaseDate || "").trim() ? ["Purchase Date is required"] : []),
-    ...(!String(transactionDraft?.currency || "").trim() ? ["Currency is required"] : []),
-    ...(!transactionForValidation.grossTotal ? ["Gross Total is required"] : []),
+    ...purchaseInputIssues(transactionDraft),
     ...validateStockRowDrafts(stockRows),
   ];
   const reconciliation = calculateDraftAllocationSummary(transactionForValidation, stockRows);
@@ -74,7 +73,7 @@ export function preparePurchaseWithItems({ transactionDraft, stockRows, requireB
   if (typeof generateId !== "function") return { ok: false, errors: ["Stable ID generator is required"], transaction: null, items: [], allocations: [], reconciliation };
 
   const transactionId = generateId();
-  const transaction = normalizePurchaseTransaction({ ...transactionDraft, id: transactionId, createdAt: timestamp, updatedAt: timestamp });
+  const transaction = normalizePurchaseTransaction({ ...transactionDraft, grossTotal:normalizeCostText(transactionDraft.grossTotal), id: transactionId, createdAt: timestamp, updatedAt: timestamp });
   const sourceDefaults = mapPurchaseTransactionToItemDefaults(transaction);
   const items = [];
   const allocations = [];
@@ -89,7 +88,7 @@ export function preparePurchaseWithItems({ transactionDraft, stockRows, requireB
       category: String(row.category || ""),
       classification: row.classification || DEFAULT_CLASSIFICATION,
       status: "Draft",
-      purchasePrice: String(row.allocatedPurchaseCost),
+      purchasePrice: normalizeCostText(row.allocatedPurchaseCost),
       notes: String(row.notes || ""),
       ...sourceDefaults,
     });
@@ -100,7 +99,7 @@ export function preparePurchaseWithItems({ transactionDraft, stockRows, requireB
       description: item.name,
       quantity: String(row.quantity || "1"),
       invoiceLineAmount: String(row.invoiceLineAmount || ""),
-      allocatedPurchaseCost: String(row.allocatedPurchaseCost),
+      allocatedPurchaseCost: normalizeCostText(row.allocatedPurchaseCost),
       allocationMethod: "Manual",
       allocationNotes: "",
       createdAt: timestamp,

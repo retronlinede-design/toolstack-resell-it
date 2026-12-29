@@ -907,7 +907,7 @@ test("persistence failure guards preserve form/editor state before reset behavio
 
   assert.match(source, /if \(!persist\(next\)\) return;\s*closeItemEditorUnconditionally\(\);/s);
   assert.match(source, /if \(!persist\(\[createdItem,\.\.\.items\]\)\) return false;[\s\S]*?setQuickAddItem\(/);
-  assert.match(source, /if \(!persistExpenses\(nextExpenses\)\) return;\s*setExpenseForm\(emptyExpense\);\s*setEditingExpenseId\(null\);/s);
+  assert.match(source, /if \(!persistExpenses\(nextExpenses\)\) return \{ok:false,errors:.*?\};\s*setExpenseForm\(emptyExpense\);\s*setEditingExpenseId\(null\);/s);
   assert.match(source, /function persistExpenses\(nextExpenses\) {\s*return persistAll\(items, nextExpenses\);\s*}/s);
 });
 

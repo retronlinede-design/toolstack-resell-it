@@ -70,15 +70,16 @@ test("expense totals and date-based month filtering retain existing behavior", (
   assert.equal(filterExpenses(expenses, { month: "2026-08", businessClassification: "business" }).length, 1);
 });
 
-test("proof filters use receipt, document, or evidence references", () => {
+test("proof filters require a recorded reference, not a receipt assertion", () => {
   const expenses = [
     normalizeExpense({ id: "receipt", receiptAvailable: "Yes" }),
     normalizeExpense({ id: "number", documentNumber: "R-1" }),
     normalizeExpense({ id: "evidence", evidenceIds: ["proof"] }),
     normalizeExpense({ id: "missing" }),
   ];
-  assert.deepEqual(filterExpenses(expenses, { proofStatus: "Proof recorded" }).map((entry) => entry.id), ["receipt", "number", "evidence"]);
-  assert.deepEqual(filterExpenses(expenses, { proofStatus: "Missing proof" }).map((entry) => entry.id), ["missing"]);
+  const evidenceRecords=[{id:"proof",expenseId:"evidence",fileName:"receipt.pdf"}];
+  assert.deepEqual(filterExpenses(expenses, { proofStatus: "Proof recorded",evidenceRecords }).map((entry) => entry.id), ["number", "evidence"]);
+  assert.deepEqual(filterExpenses(expenses, { proofStatus: "Missing proof",evidenceRecords }).map((entry) => entry.id), ["receipt","missing"]);
 });
 
 test("expense diagnostics report completeness issues without mutation", () => {
@@ -89,9 +90,9 @@ test("expense diagnostics report completeness issues without mutation", () => {
   ];
   const before = structuredClone(expenses);
   const result = auditExpenseIssues(expenses, []);
-  assert.deepEqual(result[0].issues, ["missing_description", "missing_amount", "classification_review", "linked_evidence_missing"]);
-  assert.deepEqual(result[1].issues, ["business_vendor_missing"]);
-  assert.deepEqual(result[2].issues, []);
+  assert.deepEqual(result[0].issues, ["missing_description", "missing_amount", "classification_review", "receipt_without_reference", "linked_evidence_missing"]);
+  assert.deepEqual(result[1].issues, ["missing_proof","business_vendor_missing"]);
+  assert.deepEqual(result[2].issues, ["missing_proof"]);
   assert.deepEqual(expenses, before);
 });
 

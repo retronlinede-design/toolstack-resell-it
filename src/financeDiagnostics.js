@@ -1,3 +1,4 @@
+import { costCents, purchaseProof } from "./financeEvidence.js";
 import { number, reconcilePurchaseTransaction, validatePurchaseIntegrity } from "./resellitSchema.js";
 
 function populated(value) {
@@ -20,7 +21,7 @@ export function auditPurchaseCostAlignment({ items = [], purchaseAllocations = [
     if (!item) status = "Missing item";
     else if (!hasItemCost) status = "Missing item cost";
     else if (!hasAllocationCost) status = "Missing allocation cost";
-    else if (number(item.purchasePrice) !== number(allocation.allocatedPurchaseCost)) status = "Conflict";
+    else if (costCents(item.purchasePrice)===null||costCents(allocation.allocatedPurchaseCost)===null||costCents(item.purchasePrice)!==costCents(allocation.allocatedPurchaseCost)) status = "Conflict";
     return {
       allocationId: String(allocation?.id || ""), itemId: String(allocation?.itemId || ""),
       itemName: item?.name || "Missing item", itemPurchaseCost: item?.purchasePrice ?? "",
@@ -33,19 +34,13 @@ export function auditPurchaseCostAlignment({ items = [], purchaseAllocations = [
 }
 
 export function auditPurchaseEvidenceReadiness(purchaseTransactions = [], evidenceRecords = []) {
-  const evidenceIds = new Set(evidenceRecords.map((record) => String(record?.id || "")).filter(Boolean));
-  const transactionIdsWithEvidence = new Set(evidenceRecords.map((record) => String(record?.purchaseTransactionId || "")).filter(Boolean));
-  return purchaseTransactions.map((transaction) => {
-    const linkedById = (Array.isArray(transaction?.evidenceIds) ? transaction.evidenceIds : []).some((id) => evidenceIds.has(String(id)));
-    const present = linkedById || transactionIdsWithEvidence.has(String(transaction?.id || ""));
-    return { transactionId: String(transaction?.id || ""), status: present ? "Document Present" : "Missing Document", documentPresent: present };
-  });
+  return purchaseTransactions.map(transaction=>{const present=purchaseProof(transaction,evidenceRecords);return {transactionId:String(transaction.id||""),status:present?"Reference recorded":"Missing reference",documentPresent:present};});
 }
 
 export function buildPurchaseFinanceDiagnostics({ purchaseTransactions = [], purchaseAllocations = [], items = [], evidenceRecords = [] } = {}) {
   const reconciliations = purchaseTransactions.map((transaction) => {
     const result = reconcilePurchaseTransaction(transaction, purchaseAllocations);
-    return { transaction, ...result, status: result.isBalanced ? "Balanced" : result.difference > 0 ? "Under-allocated" : "Over-allocated" };
+    return { transaction, ...result, status: result.difference===null?"Needs review":result.isBalanced ? "Balanced" : result.difference > 0 ? "Under-allocated" : "Over-allocated" };
   });
   const integrity = validatePurchaseIntegrity({ purchaseTransactions, purchaseAllocations, items, evidenceRecords });
   const integrityIssueCount = Object.values(integrity).reduce((sum, issues) => sum + issues.length, 0);

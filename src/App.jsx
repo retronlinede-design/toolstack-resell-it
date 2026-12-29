@@ -4,6 +4,7 @@ import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
 import { FinanceWorkspace } from "./components/finance/FinanceWorkspace.jsx";
 import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
+import { purchaseWriteIssues } from "./financeEvidence.js";
 import { buildFinanceFoundation, validateFinanceExpense } from "./financeFoundation.js";
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
 import { EbayStudio } from "./components/item-editor/EbayStudio.jsx";
@@ -693,6 +694,9 @@ export default function ResellerItApp() {
   function savePurchaseTransaction(values, isEditing) {
     const timestamp = new Date().toISOString();
     const current = isEditing ? purchaseTransactions.find((record) => record.id === values.id) : null;
+    if(isEditing&&!current)return {ok:false,errors:["Purchase no longer exists."]};
+    const writeErrors=purchaseWriteIssues(values,purchaseTransactions,evidenceRecords,expenses);
+    if(writeErrors.length)return {ok:false,errors:writeErrors};
     const result = current
       ? updatePurchaseTransactionRecord(current, values, timestamp)
       : createPurchaseTransactionRecord(values, crypto.randomUUID(), timestamp);
@@ -710,17 +714,18 @@ export default function ResellerItApp() {
   }
 
   function addPurchaseAllocations(transactionId, itemIds) {
+    if(!purchaseTransactions.some(p=>p.id===transactionId))return {ok:false,errors:["Purchase not found."]};
     const timestamp = new Date().toISOString();
-    const existingItemIds = new Set(purchaseAllocations.filter((record) => record.purchaseTransactionId === transactionId).map((record) => record.itemId));
-    const newRecords = itemIds
-      .filter((itemId) => !existingItemIds.has(itemId))
-      .map((itemId) => items.find((item) => item.id === itemId))
-      .filter(Boolean)
-      .map((item) => createPurchaseAllocationRecord(transactionId, item, crypto.randomUUID(), timestamp))
-      .filter((result) => result.errors.length === 0)
-      .map((result) => result.record);
-    if (!newRecords.length) return;
-    persistAll(items, expenses, purchaseRecords, evidenceRecords, eigenbelege, purchaseTransactions, [...purchaseAllocations, ...newRecords]);
+    const existing = new Set(purchaseAllocations.map(record=>record.itemId));
+    const requested=[...new Set(itemIds)];
+    if(requested.some(id=>existing.has(id)))return {ok:false,errors:["An item is already linked to a purchase. Review or unlink the existing allocation first."]};
+    const selected=requested.map(id=>items.find(item=>item.id===id));
+    if(selected.some(item=>!item))return {ok:false,errors:["A selected item is missing."]};
+    const results=selected.map(item=>createPurchaseAllocationRecord(transactionId,item,crypto.randomUUID(),timestamp));
+    const errors=results.flatMap((r,i)=>r.errors.map(e=>selected[i].name+": "+e));
+    if(errors.length)return {ok:false,errors};
+    if(!persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,[...purchaseAllocations,...results.map(r=>r.record)]))return {ok:false,errors:["Allocations could not be saved."]};
+    return {ok:true};
   }
 
   function savePurchaseAllocation(values) {
@@ -738,8 +743,10 @@ export default function ResellerItApp() {
   }
 
   function savePurchaseEvidence(values, transactionId, editingEvidenceId) {
+    if(!purchaseTransactions.some(p=>p.id===transactionId))return {ok:false,errors:["Purchase not found."]};
     const timestamp = new Date().toISOString();
-    const current = editingEvidenceId ? evidenceRecords.find((record) => record.id === editingEvidenceId) : null;
+    const current = editingEvidenceId ? evidenceRecords.find((record) => record.id === editingEvidenceId && record.purchaseTransactionId===transactionId) : null;
+    if(editingEvidenceId&&!current)return {ok:false,errors:["Document not found for this purchase."]};
     const result = current
       ? updateTransactionEvidenceRecord(current, values, timestamp)
       : createTransactionEvidenceRecord(values, transactionId, crypto.randomUUID(), timestamp);
@@ -752,6 +759,8 @@ export default function ResellerItApp() {
   }
 
   function createPurchaseWithItems(transactionDraft, stockRows, requireBalanced) {
+    const errors=purchaseWriteIssues(transactionDraft,purchaseTransactions,evidenceRecords,expenses);
+    if(errors.length)return {ok:false,errors};
     const prepared = preparePurchaseWithItems({
       transactionDraft,
       stockRows,
@@ -1102,7 +1111,7 @@ export default function ResellerItApp() {
     const nextExpenses = editingExpenseId
       ? expenses.map((expense) => (expense.id === editingExpenseId ? { ...expense, ...clean } : expense))
       : [{ id: crypto.randomUUID(), ...clean }, ...expenses];
-    if (!persistExpenses(nextExpenses)) return;
+    if (!persistExpenses(nextExpenses)) return {ok:false,errors:["Expense could not be saved."]};
     setExpenseForm(emptyExpense);
     setEditingExpenseId(null);
     return {ok:true};
@@ -1120,8 +1129,10 @@ export default function ResellerItApp() {
   }
 
   function saveExpenseEvidence(values, expenseId, editingEvidenceId = "") {
+    if(!expenses.some(e=>e.id===expenseId))return {ok:false,errors:["Save an expense before adding evidence."]};
     const timestamp = new Date().toISOString();
     const current = editingEvidenceId ? evidenceRecords.find((record) => record.id === editingEvidenceId && record.expenseId === expenseId) : null;
+    if(editingEvidenceId&&!current)return {ok:false,errors:["Evidence not found for this expense."]};
     const result = current
       ? updateExpenseEvidenceRecord(current, values, timestamp)
       : createExpenseEvidenceRecord(values, expenseId, crypto.randomUUID(), timestamp);
@@ -1761,8 +1772,8 @@ export default function ResellerItApp() {
     month: expenseMonthFilter,
     category: expenseCategoryFilter,
     businessClassification: expenseBusinessClassificationFilter,
-    proofStatus: expenseProofFilter,
-  }), [expenseBusinessClassificationFilter, expenseCategoryFilter, expenseMonthFilter, expenseProofFilter, expenses]);
+    proofStatus: expenseProofFilter,evidenceRecords,
+  }), [expenseBusinessClassificationFilter, expenseCategoryFilter, expenseMonthFilter, expenseProofFilter, expenses,evidenceRecords]);
 
   const filteredExpenseTotal = useMemo(() => (
     expenseTotal(filteredExpenses)
@@ -3285,7 +3296,7 @@ export default function ResellerItApp() {
               <div className="grid gap-4 lg:grid-cols-3">
                 <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm"><h3 className="font-semibold text-neutral-950">Sales Issues</h3><p className="mt-2 text-3xl font-semibold">{salesIssueCount}</p><button type="button" onClick={() => openSalesQueue("sales_data_gaps")} className="mt-3 text-sm font-semibold text-[#9c481b]">Open Sales Data Gaps</button></section>
                 <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm"><h3 className="font-semibold text-neutral-950">Expense Issues</h3><p className="mt-2 text-3xl font-semibold">{taxRecordQueues.expensesWithoutReceiptNote.length}</p><button type="button" onClick={() => openFinanceQueue("expenses")} className="mt-3 text-sm font-semibold text-[#9c481b]">Open Expense Manager</button></section>
-                <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm"><h3 className="font-semibold text-neutral-950">Record & Proof Issues</h3><p className="mt-2 text-3xl font-semibold">{taxRecordQueues.missingProof.length}</p><p className="mt-1 text-sm text-neutral-600">Transaction documents missing: {purchaseFinanceDiagnostics.counts.missingDocuments}. This is readiness information, not a requirement for private purchases.</p><div className="mt-3 flex flex-wrap gap-2">{purchaseFinanceDiagnostics.evidenceReadiness.map((entry) => <button key={entry.transactionId} type="button" onClick={() => { setPurchaseManagerInitialTransactionId(entry.transactionId); setPurchaseManagerOpen(true); }} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${entry.documentPresent ? "border-lime-200 bg-lime-50 text-lime-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{entry.documentPresent ? "Document Present" : "Missing Document"}</button>)}</div><button type="button" onClick={() => openStockQueue("needsAttention", "Missing Proof")} className="mt-3 text-sm font-semibold text-[#9c481b]">Open Missing Proof</button></section>
+                <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-sm"><h3 className="font-semibold text-neutral-950">Record & Proof Issues</h3><p className="mt-2 text-3xl font-semibold">{taxRecordQueues.missingProof.length}</p><p className="mt-1 text-sm text-neutral-600">Transaction documents missing: {purchaseFinanceDiagnostics.counts.missingDocuments}. This is readiness information, not a requirement for private purchases.</p><div className="mt-3 flex flex-wrap gap-2">{purchaseFinanceDiagnostics.evidenceReadiness.map((entry) => <button key={entry.transactionId} type="button" onClick={() => { setPurchaseManagerInitialTransactionId(entry.transactionId); setPurchaseManagerOpen(true); }} className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${entry.documentPresent ? "border-lime-200 bg-lime-50 text-lime-800" : "border-amber-200 bg-amber-50 text-amber-800"}`}>{entry.documentPresent ? "Reference recorded" : "Missing reference"}</button>)}</div><button type="button" onClick={() => openStockQueue("needsAttention", "Missing Proof")} className="mt-3 text-sm font-semibold text-[#9c481b]">Open Missing Proof</button></section>
               </div>
             </div>
           )}
