@@ -35,6 +35,7 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
        <Tool name="Orders & dispatch" detail="Review items awaiting shipment." icon={Truck} count={v.dispatch} onClick={()=>onSales("dispatch")}/>
      </Group>
      <Group number="02 · Review" title="Stock & data quality" detail="Review missing information without assuming the facts.">
+       <Tool name="Stock & Inventory Report" detail="Read-only daily stock action queue, price differences and CSV report." icon={ClipboardList} expanded={activeToolPanel==="stock_inventory_report"} controls="tools-panel-stock-inventory-report" onClick={()=>onPanel("stock_inventory_report")}/>
        <Tool name="Stock records needing review" detail="Operational data gaps across non-collection records." icon={Search} count={s.review} onClick={()=>onStock("review")}/>
        <Tool name="Verify physical stock" detail="Confirm what you actually have in stock." icon={Package} count={s.unverifiedStock} onClick={()=>onStock("verify_stock")}/>
        <Tool name="Missing asking prices" detail="Recorded active listings without an asking price." icon={Euro} count={s.missingPrices} onClick={()=>onStock("missing_price")}/>

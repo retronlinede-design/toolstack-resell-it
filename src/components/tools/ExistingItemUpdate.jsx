@@ -3,8 +3,8 @@ import {eligibleForUpdate,itemUpdateContext,reviewExistingItemUpdate} from "../.
 const control="mt-1 w-full min-w-0 rounded-xl border border-[#ddcdb5] bg-white p-2 text-sm";
 const primary="rounded-lg bg-[#247e77] px-4 py-2 text-sm font-bold text-white disabled:opacity-40";
 const show=v=>Array.isArray(v)?v.map(r=>r.name+": "+r.value).join("\n")||"(none recorded)":String(v??"")||"(blank)";
-export function ExistingItemUpdate({items,onApply}){
- const [id,setId]=useState(""),[raw,setRaw]=useState(""),[review,setReview]=useState(null),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState("");
+export function ExistingItemUpdate({items,onApply,initialId=""}){
+ const [id,setId]=useState(initialId),[raw,setRaw]=useState(""),[review,setReview]=useState(null),[confirmed,setConfirmed]=useState(false),[message,setMessage]=useState("");
  const candidates=items.filter(eligibleForUpdate).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  const item=candidates.find(i=>i.id===id);
  const context=item?JSON.stringify(itemUpdateContext(item),null,2):"";

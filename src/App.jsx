@@ -31,6 +31,7 @@ import { ListingReconciliation } from "./components/inventory/ListingReconciliat
 import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
 import { ResearchPricing } from "./components/tools/ResearchPricing.jsx";
+import { StockInventoryReport } from "./components/tools/StockInventoryReport.jsx";
 import { ExistingItemUpdate } from "./components/tools/ExistingItemUpdate.jsx";
 import { reviewExistingItemUpdate } from "./existingItemUpdate.js";
 import { CompleteIntakeImport } from "./components/tools/CompleteIntakeImport.jsx";
@@ -538,6 +539,7 @@ export default function ResellerItApp() {
   const pendingItemEditorActionRef = useRef(null);
   const [activeTab, setActiveTab] = useState("dashboard");
   const [activeToolPanel, setActiveToolPanel] = useState(null);
+  const [reviewedUpdateItemId,setReviewedUpdateItemId]=useState("");
   const [activeToolInfoModal, setActiveToolInfoModal] = useState(null);
   const [activeFinancePanel, setActiveFinancePanel] = useState(null);
   const [activeSalesPanel, setActiveSalesPanel] = useState(null);
@@ -3692,7 +3694,7 @@ export default function ResellerItApp() {
           {activeTab === "tools" && (
             <div className="grid gap-4">
               <Toolbox dashboard={dashboard} complianceSummary={complianceSummary} activeToolPanel={activeToolPanel} batchCount={ebayImportBatches.length}
-                onPanel={key=>{setActiveToolInfoModal(null);setActiveToolPanel(key);}}
+                onPanel={key=>{setActiveToolInfoModal(null);setReviewedUpdateItemId("");setActiveToolPanel(key);}}
                 onStock={key=>{setActiveToolPanel(null);openDashboardStock(key);}}
                 onSales={key=>{setActiveToolPanel(null);openDashboardSales(key);}}
                 onFinance={key=>{setActiveToolPanel(null);openDashboardFinance(key);}}
@@ -3709,7 +3711,8 @@ export default function ResellerItApp() {
                       <p className="text-xs font-semibold uppercase tracking-wide text-[#1f9d99]">Tool Details</p>
                       {activeToolPanel === "research_pricing" && <ResearchPricing items={items}/>}
                       {activeToolPanel === "complete_intake" && <CompleteIntakeImport onOpenIntake={openCompleteIntake}/>}
-                      {activeToolPanel === "existing_item_update" && <ExistingItemUpdate items={items} onApply={applyExistingItemUpdate}/>}
+                      {activeToolPanel === "existing_item_update" && <ExistingItemUpdate items={items} initialId={reviewedUpdateItemId} onApply={applyExistingItemUpdate}/>}
+                      {activeToolPanel === "stock_inventory_report" && <StockInventoryReport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onOpen={item=>editItem(item,"item")} onUpdate={id=>{setReviewedUpdateItemId(id);setActiveToolPanel("existing_item_update");}}/>}
                       {activeToolPanel === "draft_export" && <EbayDraftExporter items={items} onQueue={()=>{setActiveToolPanel(null);openDashboardStock("draft");}}/>}
                       {activeToolPanel === "compliance_center" && (
                         <>
