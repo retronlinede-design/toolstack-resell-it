@@ -22,7 +22,7 @@ import { createItemEditorBaseline, draftEigenbelegEditorSnapshot, itemEditorHasC
 import { StatCard } from "./components/shared/Cards.jsx";
 import { ModalDialog } from "./components/shared/ModalDialog.jsx";
 import { Input, Select } from "./components/shared/FormControls.jsx";
-import { loadInitialBrowserAppData, STORAGE_KEY } from "./resellitStorage.js";
+import { loadInitialBrowserAppData, assertWorkspaceCurrent, commitWorkspaceSnapshot, STORAGE_CONFLICT, STORAGE_UNVERIFIED } from "./resellitStorage.js";
 import { PayoutMatching } from "./components/finance/PayoutMatching.jsx";
 import { createBackup, prepareBackupRestore, BACKUP_VERSION } from "./backupFoundation.js";
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
@@ -492,6 +492,8 @@ function TranslationButtons({ onTranslate }) {
 
 export default function ResellerItApp() {
   const [initialAppLoad] = useState(() => loadInitialBrowserAppData(window));
+  const workspaceSnapshotRef = useRef(initialAppLoad.snapshot);
+  const [storageSafetyWarning, setStorageSafetyWarning] = useState("");
   const [items, setItems] = useState(initialAppLoad.data.items);
   const [expenses, setExpenses] = useState(initialAppLoad.data.expenses);
   const [purchaseRecords, setPurchaseRecords] = useState(initialAppLoad.data.purchaseRecords);
@@ -666,12 +668,15 @@ export default function ResellerItApp() {
     const normalizedProfiles = normalizeEbayMappingProfiles(nextEbayMappingProfiles);
     const payload = JSON.stringify({ version: BACKUP_VERSION, items: normalizedItems, expenses: normalizedExpenses, purchaseRecords: normalizedPurchaseRecords, purchaseTransactions: normalizedPurchaseTransactions, purchaseAllocations: normalizedPurchaseAllocations, evidenceRecords: normalizedEvidenceRecords, eigenbelege: normalizedEigenbelege, normalizedEbayRecords: normalizedImports, ebayMappingProfiles: normalizedProfiles, ebayImportBatches: nextBatches, payoutReviews: nextPayoutReviews, updatedAt: new Date().toISOString() });
     try {
-      localStorage.setItem(STORAGE_KEY, payload);
-    } catch {
-      setBackupMessage("Save failed: browser storage is full or unavailable. Export a backup and remove large legacy attachments.");
-      setToastMessage("Save failed: browser storage is full.");
+      workspaceSnapshotRef.current = commitWorkspaceSnapshot(localStorage, workspaceSnapshotRef.current, payload);
+    } catch (error) {
+      const message = error?.message || STORAGE_UNVERIFIED;
+      if (message === STORAGE_CONFLICT || message === STORAGE_UNVERIFIED) setStorageSafetyWarning(message);
+      setBackupMessage(message);
+      setToastMessage(message);
       return false;
     }
+    setStorageSafetyWarning("");
     setItems(normalizedItems);
     setExpenses(normalizedExpenses);
     setPurchaseRecords(normalizedPurchaseRecords);
@@ -1212,7 +1217,16 @@ export default function ResellerItApp() {
 
   function exportJson() {
     if (startupLoadWarning) { setBackupMessage("Export blocked: existing data could not be loaded. Original storage is preserved."); return; }
+    try { assertWorkspaceCurrent(localStorage, workspaceSnapshotRef.current); }
+    catch (error) {
+      setStorageSafetyWarning(error?.message || STORAGE_UNVERIFIED);
+      setBackupMessage(error?.message || STORAGE_UNVERIFIED);
+      setToastMessage(error?.message || STORAGE_UNVERIFIED);
+      return;
+    }
     const data = JSON.stringify(createBackup({items, expenses, purchaseRecords: normalizePurchaseRecords(purchaseRecords), purchaseTransactions: normalizePurchaseTransactions(purchaseTransactions), purchaseAllocations: normalizePurchaseAllocations(purchaseAllocations), evidenceRecords: normalizeEvidenceRecords(evidenceRecords), eigenbelege: normalizeEigenbelege(eigenbelege), normalizedEbayRecords, ebayMappingProfiles, ebayImportBatches, payoutReviews}), null, 2);
+    try { prepareBackupRestore(JSON.parse(data), ebayImportBatches, payoutReviews); }
+    catch (error) { setBackupMessage("Backup validation failed: " + error.message); return; }
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1954,6 +1968,11 @@ export default function ResellerItApp() {
 
         <input ref={backupFileInputRef} type="file" accept="application/json,.json" onChange={importBackupJson} className="hidden" />
         <main className="w-full min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
+          {storageSafetyWarning && (
+            <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
+              {storageSafetyWarning}
+            </div>
+          )}
           {startupLoadWarning && (
             <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
               {startupLoadWarning}
