@@ -44,7 +44,7 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
        <Tool name="Monthly closing" detail="Review current reporting month and source totals." icon={FileText} onClick={()=>onFinance("thisMonth")}/>
        <Tool name="Annual finance review" detail="Reported sales, proceeds and known item margins." icon={Euro} onClick={()=>onFinance("yearEnd")}/>
         <Tool name="Profit Report" detail="Review matched-sale margins, costs and missing records." icon={Euro} onClick={()=>onFinance("profit")}/>
-       <Tool name="Tax Preparation Export" detail="Annual accountant review pack and downloadable schedules." icon={FileText} onClick={()=>onFinance("taxExport")}/>
+       <Tool name="Private Seller Monitor" detail="Annual platform reporting indicators, source coverage and classification review." icon={ClipboardList} onClick={()=>onFinance("privateSeller")}/><Tool name="Tax Preparation Export" detail="Annual accountant review pack and downloadable schedules." icon={FileText} onClick={()=>onFinance("taxExport")}/>
        <Tool name="Financial data issues" detail="Records, proof and preparation gaps for review." icon={ReceiptText} onClick={()=>onFinance("taxRecords")}/>
        <Tool name="Purchases & invoices" detail="Review acquisition documents and allocations." icon={FileText} onClick={onPurchase}/>
        <Tool name="Expense manager" detail="Record and review actual expenses." icon={ReceiptText} onClick={()=>onFinance("expenses")}/>

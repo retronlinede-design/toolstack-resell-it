@@ -4,6 +4,7 @@ import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
 import { ProfitReport } from "./components/finance/ProfitReport.jsx";
 import { TaxPreparation } from "./components/finance/TaxPreparation.jsx";
+import { PrivateSellerMonitor } from "./components/finance/PrivateSellerMonitor.jsx";
 import { FinanceWorkspace } from "./components/finance/FinanceWorkspace.jsx";
 import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
 import { purchaseWriteIssues } from "./financeEvidence.js";
@@ -1074,6 +1075,7 @@ export default function ResellerItApp() {
       payouts: "payout_matching",
       profit: "profit_report",
       taxExport: "tax_preparation",
+      privateSeller: "private_seller_monitor",
     }[section] || section);
   }
 
@@ -3257,6 +3259,7 @@ export default function ResellerItApp() {
 
           {activeTab === "finance" && activeFinancePanel === "profit_report" && <div ref={financePanelRef}><ProfitReport data={profitInputs} onClose={()=>setActiveFinancePanel(null)} onFinance={openDashboardFinance} onOpenItem={id=>{const item=items.find(i=>i.id===id);if(item)editItem(item);}}/></div>}
           {activeTab === "finance" && activeFinancePanel === "tax_preparation" && <div ref={financePanelRef}><TaxPreparation data={{...profitInputs,purchaseRecords,eigenbelege}} onClose={()=>setActiveFinancePanel(null)} onFinance={openDashboardFinance}/></div>}
+          {activeTab === "finance" && activeFinancePanel === "private_seller_monitor" && <div ref={financePanelRef}><PrivateSellerMonitor data={profitInputs} onClose={()=>setActiveFinancePanel(null)} onFinance={openDashboardFinance}/></div>}
           {activeTab === "finance" && activeFinancePanel === "payout_matching" && <div ref={financePanelRef}><PayoutMatching batches={ebayImportBatches} reviews={payoutReviews} onSave={next=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,ebayImportBatches,false,next)} onClose={()=>setActiveFinancePanel(null)}/></div>}
           {activeTab === "finance" && activeFinancePanel === "tax_records" && (
             <div ref={financePanelRef} className="grid gap-5">
