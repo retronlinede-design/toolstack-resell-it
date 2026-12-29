@@ -1124,7 +1124,7 @@ test("Finance workspace routes to existing panels without rendering finance deta
   assert.match(source, /onClick=\{\(\) => setActiveFinancePanel\(null\)\}[^>]*>Back to Finance<\/button>/);
   assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered\.map/);
   assert.match(hub, /Profit report/i);
-  assert.match(hub, /Accountant \/ tax preparation export/i);
+  assert.match(hub, /Tax Preparation Export/i);
   assert.match(hub, /Payout matching/i);
   assert.match(source, /<ExpenseManager/);
   assert.doesNotMatch(source, /const financeSections =/);

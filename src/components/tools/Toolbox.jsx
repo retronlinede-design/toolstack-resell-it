@@ -16,7 +16,7 @@ function Group({number,title,detail,children,wide=false}) {
 }
 const roadmap = [
  ["PLANNED","Vintage product catalogue","Reusable model specifications and reference database."],
- ["PLANNED","Reports & templates","Downloadable stock, monthly, profit and tax document packs; reusable listing, condition and self-receipt templates."],
+ ["PLANNED","Reports & templates","Additional reusable stock, listing, condition and self-receipt templates."],
 ];
 export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onStock,onSales,onFinance,onListingReconciliation,onGpt,onPurchase,onInfo,onExport,onImportBackup,backupMessage,batchCount}) {
  const s=dashboard.stock, v=dashboard.sales;
@@ -44,6 +44,7 @@ export function Toolbox({dashboard,complianceSummary,activeToolPanel,onPanel,onS
        <Tool name="Monthly closing" detail="Review current reporting month and source totals." icon={FileText} onClick={()=>onFinance("thisMonth")}/>
        <Tool name="Annual finance review" detail="Reported sales, proceeds and known item margins." icon={Euro} onClick={()=>onFinance("yearEnd")}/>
         <Tool name="Profit Report" detail="Review matched-sale margins, costs and missing records." icon={Euro} onClick={()=>onFinance("profit")}/>
+       <Tool name="Tax Preparation Export" detail="Annual accountant review pack and downloadable schedules." icon={FileText} onClick={()=>onFinance("taxExport")}/>
        <Tool name="Financial data issues" detail="Records, proof and preparation gaps for review." icon={ReceiptText} onClick={()=>onFinance("taxRecords")}/>
        <Tool name="Purchases & invoices" detail="Review acquisition documents and allocations." icon={FileText} onClick={onPurchase}/>
        <Tool name="Expense manager" detail="Record and review actual expenses." icon={ReceiptText} onClick={()=>onFinance("expenses")}/>
