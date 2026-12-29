@@ -1091,7 +1091,7 @@ test("Tools Hub uses tile-driven panels without rendering the generic item list"
   assert.match(toolboxSource, /onStock\("draft"\)/);
   assert.match(toolboxSource, /onFinance\("reconciliation"\)/);
   assert.match(source, /onStock=\{key=>\{setActiveToolPanel\(null\);openDashboardStock\(key\);\}\}/);
-  assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered\.map/);
+  assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && activeTab !== "business" && filtered\.map/);
   assert.doesNotMatch(source, /setActiveToolPanel\("compliance_center"\)[^>]*disabled/s);
   assert.doesNotMatch(source, /setActiveToolPanel\("compliance_center"\)[^>]*pointer-events-none/s);
   assert.match(modalSource, /role="dialog" aria-modal="true" aria-labelledby=\{titleId\}/);
@@ -1122,7 +1122,7 @@ test("Finance workspace routes to existing panels without rendering finance deta
   assert.match(source, /onClick=\{exportMonthlyClosingJson\}/);
   assert.equal(source.match(/activeTab === "finance" && activeFinancePanel === "tax_records"/g)?.length, 1);
   assert.match(source, /onClick=\{\(\) => setActiveFinancePanel\(null\)\}[^>]*>Back to Finance<\/button>/);
-  assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered\.map/);
+  assert.match(source, /activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && activeTab !== "business" && filtered\.map/);
   assert.match(hub, /Profit report/i);
   assert.match(hub, /Tax Preparation Export/i);
   assert.match(hub, /Payout matching/i);

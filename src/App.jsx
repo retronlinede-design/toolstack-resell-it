@@ -37,6 +37,8 @@ import { reviewExistingItemUpdate } from "./existingItemUpdate.js";
 import { CompleteIntakeImport } from "./components/tools/CompleteIntakeImport.jsx";
 import { EbayDraftExporter } from "./components/tools/EbayDraftExporter.jsx";
 import { Toolbox } from "./components/tools/Toolbox.jsx";
+import { BusinessAdministration } from "./components/business/BusinessAdministration.jsx";
+import { appendAdminReview } from "./businessAdministration.js";
 import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
 import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
@@ -249,6 +251,7 @@ const modules = [
   ["stock", "Stock Control", "bg-[#b7412e]", "text-[#b7412e]", "text-[#fff7e8]", "border-[#b7412e]/45 bg-[#b7412e]/18", "hover:border-[#b7412e]/40 hover:bg-[#b7412e]/12", "Track purchased stock, current status, sale outcome, and source records."],
   ["sales", "Sales", "bg-[#e06b2c]", "text-[#e06b2c]", "text-[#fff7e8]", "border-[#e06b2c]/45 bg-[#e06b2c]/18", "hover:border-[#e06b2c]/40 hover:bg-[#e06b2c]/12", "Track sold items, profits, returns, refunds, and sales activity."],
   ["finance", "Finance", "bg-[#f0be45]", "text-[#b88918]", "text-[#fff7e8]", "border-[#f0be45]/45 bg-[#f0be45]/16", "hover:border-[#f0be45]/45 hover:bg-[#f0be45]/12", "Review monthly performance, expenses, purchase records, imported platform data, and preparation issues."],
+  ["business", "Business Admin", "bg-[#567998]", "text-[#9cbfdb]", "text-[#fff7e8]", "border-[#567998]/45 bg-[#567998]/20", "hover:border-[#567998]/45 hover:bg-[#567998]/12", "Prepare and track business administration and obligations."],
   ["tools", "Toolbox", "bg-[#1f9d99]", "text-[#1f9d99]", "text-[#fff7e8]", "border-[#1f9d99]/45 bg-[#1f9d99]/18", "hover:border-[#1f9d99]/40 hover:bg-[#1f9d99]/12", "Manage backups, reports, listing helpers, issue checks, and app utilities."],
 ];
 const stockSectionDetails = {
@@ -513,6 +516,7 @@ export default function ResellerItApp() {
   const [listingReconciliationOpen,setListingReconciliationOpen]=useState(false);
   const [ebayImportBatches, setEbayImportBatches] = useState(initialAppLoad.data.ebayImportBatches || []);
   const [payoutReviews,setPayoutReviews] = useState(initialAppLoad.data.payoutReviews || []);
+  const [businessAdministration,setBusinessAdministration]=useState(initialAppLoad.data.businessAdministration || []);
   const [importMonth, setImportMonth] = useState(CURRENT_MONTH);
   const [csvPreview, setCsvPreview] = useState(null);
   const [ebayColumnMappings, setEbayColumnMappings] = useState({});
@@ -659,7 +663,7 @@ export default function ResellerItApp() {
     return persistAll(nextItems, expenses);
   }
 
-  function persistAll(nextItems, nextExpenses, nextPurchaseRecords = purchaseRecords, nextEvidenceRecords = evidenceRecords, nextEigenbelege = eigenbelege, nextPurchaseTransactions = purchaseTransactions, nextPurchaseAllocations = purchaseAllocations, nextNormalizedEbayRecords = normalizedEbayRecords, nextEbayMappingProfiles = ebayMappingProfiles, nextBatches = ebayImportBatches, restoring = false, nextPayoutReviews = payoutReviews) {
+  function persistAll(nextItems, nextExpenses, nextPurchaseRecords = purchaseRecords, nextEvidenceRecords = evidenceRecords, nextEigenbelege = eigenbelege, nextPurchaseTransactions = purchaseTransactions, nextPurchaseAllocations = purchaseAllocations, nextNormalizedEbayRecords = normalizedEbayRecords, nextEbayMappingProfiles = ebayMappingProfiles, nextBatches = ebayImportBatches, restoring = false, nextPayoutReviews = payoutReviews, nextBusinessAdministration = businessAdministration) {
     if (startupLoadWarning && !restoring) { setBackupMessage("Save blocked: restore a valid backup first."); return false; }
     const normalizedItems = normalizeItems(nextItems);
     const normalizedExpenses = normalizeExpenses(nextExpenses);
@@ -670,7 +674,7 @@ export default function ResellerItApp() {
     const normalizedEigenbelege = normalizeEigenbelege(nextEigenbelege);
     const normalizedImports = normalizeEbayImportRecords(nextNormalizedEbayRecords);
     const normalizedProfiles = normalizeEbayMappingProfiles(nextEbayMappingProfiles);
-    const payload = JSON.stringify({ version: BACKUP_VERSION, items: normalizedItems, expenses: normalizedExpenses, purchaseRecords: normalizedPurchaseRecords, purchaseTransactions: normalizedPurchaseTransactions, purchaseAllocations: normalizedPurchaseAllocations, evidenceRecords: normalizedEvidenceRecords, eigenbelege: normalizedEigenbelege, normalizedEbayRecords: normalizedImports, ebayMappingProfiles: normalizedProfiles, ebayImportBatches: nextBatches, payoutReviews: nextPayoutReviews, updatedAt: new Date().toISOString() });
+    const payload = JSON.stringify({ version: BACKUP_VERSION, items: normalizedItems, expenses: normalizedExpenses, purchaseRecords: normalizedPurchaseRecords, purchaseTransactions: normalizedPurchaseTransactions, purchaseAllocations: normalizedPurchaseAllocations, evidenceRecords: normalizedEvidenceRecords, eigenbelege: normalizedEigenbelege, normalizedEbayRecords: normalizedImports, ebayMappingProfiles: normalizedProfiles, ebayImportBatches: nextBatches, payoutReviews: nextPayoutReviews, businessAdministration: nextBusinessAdministration, updatedAt: new Date().toISOString() });
     try {
       workspaceSnapshotRef.current = commitWorkspaceSnapshot(localStorage, workspaceSnapshotRef.current, payload);
     } catch (error) {
@@ -692,7 +696,13 @@ export default function ResellerItApp() {
     setEbayMappingProfiles(normalizedProfiles);
     setEbayImportBatches(nextBatches);
     setPayoutReviews(nextPayoutReviews);
+    setBusinessAdministration(nextBusinessAdministration);
     return true;
+  }
+
+  function saveBusinessReview(review) {
+    const next=appendAdminReview(businessAdministration,review);
+    return persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,ebayImportBatches,false,payoutReviews,next);
   }
 
   function persistExpenses(nextExpenses) {
@@ -1237,8 +1247,8 @@ export default function ResellerItApp() {
       setToastMessage(error?.message || STORAGE_UNVERIFIED);
       return;
     }
-    const data = JSON.stringify(createBackup({items, expenses, purchaseRecords: normalizePurchaseRecords(purchaseRecords), purchaseTransactions: normalizePurchaseTransactions(purchaseTransactions), purchaseAllocations: normalizePurchaseAllocations(purchaseAllocations), evidenceRecords: normalizeEvidenceRecords(evidenceRecords), eigenbelege: normalizeEigenbelege(eigenbelege), normalizedEbayRecords, ebayMappingProfiles, ebayImportBatches, payoutReviews}), null, 2);
-    try { prepareBackupRestore(JSON.parse(data), ebayImportBatches, payoutReviews); }
+    const data = JSON.stringify(createBackup({items, expenses, purchaseRecords: normalizePurchaseRecords(purchaseRecords), purchaseTransactions: normalizePurchaseTransactions(purchaseTransactions), purchaseAllocations: normalizePurchaseAllocations(purchaseAllocations), evidenceRecords: normalizeEvidenceRecords(evidenceRecords), eigenbelege: normalizeEigenbelege(eigenbelege), normalizedEbayRecords, ebayMappingProfiles, ebayImportBatches, payoutReviews, businessAdministration}), null, 2);
+    try { prepareBackupRestore(JSON.parse(data), ebayImportBatches, payoutReviews, businessAdministration); }
     catch (error) { setBackupMessage("Backup validation failed: " + error.message); return; }
     const blob = new Blob([data], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1263,7 +1273,7 @@ export default function ResellerItApp() {
     try {
       const parsed = JSON.parse(await file.text());
 
-      const normalizedData = prepareBackupRestore(parsed, ebayImportBatches, payoutReviews);
+      const normalizedData = prepareBackupRestore(parsed, ebayImportBatches, payoutReviews, businessAdministration);
       const nextItems = normalizedData.items;
       const nextExpenses = normalizedData.expenses;
       const nextPurchaseRecords = normalizedData.purchaseRecords;
@@ -1273,13 +1283,13 @@ export default function ResellerItApp() {
       const nextEigenbelege = normalizedData.eigenbelege;
       const nextNormalizedEbayRecords = normalizeEbayImportRecords(normalizedData.normalizedEbayRecords);
       const nextEbayMappingProfiles = normalizeEbayMappingProfiles(normalizedData.ebayMappingProfiles);
-      const ok = window.confirm(`Restore this ResellIt backup?\n\nCurrent records will be replaced with ${nextItems.length} items, ${nextExpenses.length} expenses and ${normalizedData.ebayImportBatches.length} eBay report batches, plus ${normalizedData.payoutReviews.length} payout review events. Export a current backup first if you need to keep existing records.`);
+      const ok = window.confirm(`Restore this ResellIt backup?\n\nCurrent records will be replaced with ${nextItems.length} items, ${nextExpenses.length} expenses and ${normalizedData.ebayImportBatches.length} eBay report batches, plus ${normalizedData.payoutReviews.length} payout review events and ${normalizedData.businessAdministration.length} business administration review events. Export a current backup first if you need to keep existing records.`);
       if (!ok) {
         setBackupMessage("Import cancelled.");
         return;
       }
 
-      if (!persistAll(nextItems, nextExpenses, nextPurchaseRecords, nextEvidenceRecords, nextEigenbelege, nextPurchaseTransactions, nextPurchaseAllocations, nextNormalizedEbayRecords, nextEbayMappingProfiles, normalizedData.ebayImportBatches, true, normalizedData.payoutReviews)) return;
+      if (!persistAll(nextItems, nextExpenses, nextPurchaseRecords, nextEvidenceRecords, nextEigenbelege, nextPurchaseTransactions, nextPurchaseAllocations, nextNormalizedEbayRecords, nextEbayMappingProfiles, normalizedData.ebayImportBatches, true, normalizedData.payoutReviews, normalizedData.businessAdministration)) return;
       setActiveEbayBatchId("");
       setStartupLoadWarning("");
       closeItemEditorUnconditionally();
@@ -3691,6 +3701,8 @@ export default function ResellerItApp() {
             </div>
           )}
 
+          {activeTab === "business" && <BusinessAdministration events={businessAdministration} onSave={saveBusinessReview} onStock={()=>openDashboardStock("all")} onFinance={openDashboardFinance} onBackup={exportJson}/>}
+
           {activeTab === "tools" && (
             <div className="grid gap-4">
               <Toolbox dashboard={dashboard} complianceSummary={complianceSummary} activeToolPanel={activeToolPanel} batchCount={ebayImportBatches.length}
@@ -3885,7 +3897,7 @@ export default function ResellerItApp() {
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">About Backups</h3>
-                        <p className="mt-1.5 leading-6 text-neutral-600">Version 4 JSON backups include all eleven data collections: items, expenses, purchase records, purchase transactions, purchase allocations, evidence metadata, Eigenbelege, normalized eBay records, mapping profiles, raw eBay import batches and payout review history. External files and display preferences are not bundled. Backup files are not encrypted by ResellIt; store them securely.</p>
+                        <p className="mt-1.5 leading-6 text-neutral-600">Version 5 JSON backups include all twelve data collections: items, expenses, purchase records, purchase transactions, purchase allocations, evidence metadata, Eigenbelege, normalized eBay records, mapping profiles, raw eBay import batches, payout review history and Business Administration review history. External files and display preferences are not bundled. Backup files are not encrypted by ResellIt; store them securely.</p>
                       </section>
                       <section className="rounded-2xl border border-[#1f9d99]/20 bg-[#1f9d99]/5 p-4">
                         <h3 className="font-semibold text-neutral-950">Export a Backup</h3>
@@ -3923,7 +3935,7 @@ export default function ResellerItApp() {
             </div>
           )}
 
-          {activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && filtered.map((item) => {
+          {activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && activeTab !== "business" && filtered.map((item) => {
             const itemProfit = itemProfitValue(item);
             const classification = itemClassification(item);
             const proofExpanded = expandedProofId === item.id;

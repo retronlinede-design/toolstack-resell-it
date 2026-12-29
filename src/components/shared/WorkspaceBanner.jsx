@@ -5,6 +5,7 @@ const themes = {
   stock: { background: "#702f28", accent: "#f7b7a5", stripe: "#b7412e" },
   sales: { background: "#82401e", accent: "#ffd1aa", stripe: "#e06b2c" },
   finance: { background: "#6b4c16", accent: "#ffe39b", stripe: "#f0be45" },
+  business: { background: "#36566f", accent: "#c5e0f3", stripe: "#567998" },
   tools: { background: "#20585c", accent: "#b8eee7", stripe: "#1f9d99" },
 };
 
