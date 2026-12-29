@@ -31,6 +31,8 @@ import { ListingReconciliation } from "./components/inventory/ListingReconciliat
 import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
 import { ResearchPricing } from "./components/tools/ResearchPricing.jsx";
+import { ExistingItemUpdate } from "./components/tools/ExistingItemUpdate.jsx";
+import { reviewExistingItemUpdate } from "./existingItemUpdate.js";
 import { CompleteIntakeImport } from "./components/tools/CompleteIntakeImport.jsx";
 import { EbayDraftExporter } from "./components/tools/EbayDraftExporter.jsx";
 import { Toolbox } from "./components/tools/Toolbox.jsx";
@@ -979,6 +981,15 @@ export default function ResellerItApp() {
     if (editingId || itemFormOpen) requestItemEditorReplacement(open);
     else open();
   }
+  function applyExistingItemUpdate(raw, id, revision) {
+    if (itemFormOpen || editingId) { setToastMessage("Close the current item editor first."); return false; }
+    const result = reviewExistingItemUpdate(raw, items, id);
+    if (!result.ok || result.revision !== revision) return false;
+    if (!persist(items.map(item => item.id === id ? result.item : item))) return false;
+    setToastMessage("Reviewed stock correction saved. eBay unchanged.");
+    return true;
+  }
+
   function openCompleteIntake(formToReview) {
     const open=()=>{establishNewItemEditor();setForm(formToReview);setItemEditorBaseline(createItemEditorBaseline(newStockIntake()));setActiveToolPanel(null);setActiveTab("stock");setToastMessage("Reviewed details loaded. Review and save Stock Intake.");};
     if (editingId || itemFormOpen) requestItemEditorReplacement(open); else open();
@@ -3694,10 +3705,11 @@ export default function ResellerItApp() {
               {activeToolPanel && (
                 <section ref={toolPanelRef} className="rounded-3xl border border-[#1f9d99]/25 bg-white p-5 shadow-sm">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <p className="text-xs font-semibold uppercase tracking-wide text-[#1f9d99]">Tool Details</p>
                       {activeToolPanel === "research_pricing" && <ResearchPricing items={items}/>}
                       {activeToolPanel === "complete_intake" && <CompleteIntakeImport onOpenIntake={openCompleteIntake}/>}
+                      {activeToolPanel === "existing_item_update" && <ExistingItemUpdate items={items} onApply={applyExistingItemUpdate}/>}
                       {activeToolPanel === "draft_export" && <EbayDraftExporter items={items} onQueue={()=>{setActiveToolPanel(null);openDashboardStock("draft");}}/>}
                       {activeToolPanel === "compliance_center" && (
                         <>
