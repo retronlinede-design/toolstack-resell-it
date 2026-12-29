@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Package, ReceiptText, ShoppingCart, FileText, Euro, Download, Trash2, Edit3, Info, Search, ClipboardList, Truck, StickyNote, RotateCcw } from "lucide-react";
 import resellItLogo from "./assets/resellitlogo3.png";
 import { ExpenseManager } from "./components/finance/ExpenseManager.jsx";
+import { ProfitReport } from "./components/finance/ProfitReport.jsx";
 import { FinanceWorkspace } from "./components/finance/FinanceWorkspace.jsx";
 import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
 import { purchaseWriteIssues } from "./financeEvidence.js";
@@ -1070,6 +1071,7 @@ export default function ResellerItApp() {
       expenses: "expense_manager",
       yearEnd: "year_end",
       payouts: "payout_matching",
+      profit: "profit_report",
     }[section] || section);
   }
 
@@ -1694,6 +1696,7 @@ export default function ResellerItApp() {
   }, [items]);
 
   const financeInputs = {items,expenses,batches:ebayImportBatches,records:normalizedEbayRecords,purchaseTransactions,payoutReviews};
+  const profitInputs={...financeInputs,purchaseAllocations,evidenceRecords};
   const monthlyFinance = buildFinanceFoundation({...financeInputs,period:closingMonth});
   const annualFinance = buildFinanceFoundation({...financeInputs,period:String(financeYear)});
   const dashboard = buildDashboard(financeInputs);
@@ -3250,6 +3253,7 @@ export default function ResellerItApp() {
             return <div className="fixed inset-0 z-[70] flex items-start justify-center overflow-y-auto bg-stone-950/50 p-4" role="dialog" aria-modal="true" aria-label="Apply eBay Sale Details"><section className="w-full max-w-3xl rounded-3xl bg-white p-5 shadow-2xl"><div className="flex items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-wide text-lime-700">Posting Review</p><h2 className="text-xl font-semibold">Apply to Sale — {item.name}</h2><p className="mt-1 text-sm text-stone-600">Reference: {record.transactionId || record.orderId || "Not recorded"}</p></div><button type="button" onClick={() => setEbaySalePostingReviewState(null)} className="rounded-xl border px-3 py-2 text-sm font-semibold">Close</button></div><div className="mt-4 overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr><th className="p-2">Field</th><th className="p-2">Current ResellIt Value</th><th className="p-2">Imported eBay Value</th><th className="p-2">Status</th><th className="p-2">Apply?</th></tr></thead><tbody>{prepared.comparisons.map((comparison) => <tr key={comparison.field} className="border-t"><td className="p-2 font-semibold">{comparison.field === "saleDate" ? "Sale Date" : "Final Sale Price"}</td><td className="p-2">{comparison.current || "—"}</td><td className="p-2">{comparison.imported || "—"}</td><td className="p-2">{comparison.status}</td><td className="p-2"><label className="flex items-center gap-2"><input type="checkbox" disabled={comparison.disabled} checked={Boolean(ebaySalePostingReviewState.selectedFields[comparison.field])} onChange={(event) => setEbaySalePostingReviewState({ ...ebaySalePostingReviewState, selectedFields: { ...ebaySalePostingReviewState.selectedFields, [comparison.field]: event.target.checked } })} />{comparison.status === "Different" ? "Use eBay Value" : "Apply"}</label></td></tr>)}</tbody></table></div>{["Draft", "Listed"].includes(item.status) && <label className="mt-4 flex items-center gap-2 rounded-xl bg-stone-50 p-3 text-sm font-semibold"><input type="checkbox" checked={ebaySalePostingReviewState.markSold} onChange={(event) => setEbaySalePostingReviewState({ ...ebaySalePostingReviewState, markSold: event.target.checked })} />Mark item as Sold</label>}<div className="mt-4 grid gap-3 sm:grid-cols-2"><div className="rounded-2xl bg-stone-50 p-4"><h3 className="font-semibold">Current</h3><p className="mt-2 text-sm">Sale Date: {item.saleDate || "—"}</p><p className="text-sm">Final Sale Price: {item.finalSalePrice || "—"}</p><p className="text-sm">Status: {item.status}</p></div><div className="rounded-2xl bg-lime-50 p-4"><h3 className="font-semibold">After</h3><p className="mt-2 text-sm">Sale Date: {after.saleDate || "—"}</p><p className="text-sm">Final Sale Price: {after.finalSalePrice || "—"}</p><p className="text-sm">Status: {prepared.proposedItemPatch.status || item.status}</p></div></div>{prepared.validationErrors.length > 0 && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-800">{prepared.validationErrors.join(" · ")}</p>}<div className="mt-4 flex justify-end"><button type="button" disabled={prepared.validationErrors.length > 0} onClick={commitEbaySalePosting} className="rounded-xl bg-lime-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-40">Confirm Selected Changes</button></div></section></div>;
           })()}
 
+          {activeTab === "finance" && activeFinancePanel === "profit_report" && <div ref={financePanelRef}><ProfitReport data={profitInputs} onClose={()=>setActiveFinancePanel(null)} onFinance={openDashboardFinance} onOpenItem={id=>{const item=items.find(i=>i.id===id);if(item)editItem(item);}}/></div>}
           {activeTab === "finance" && activeFinancePanel === "payout_matching" && <div ref={financePanelRef}><PayoutMatching batches={ebayImportBatches} reviews={payoutReviews} onSave={next=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,ebayImportBatches,false,next)} onClose={()=>setActiveFinancePanel(null)}/></div>}
           {activeTab === "finance" && activeFinancePanel === "tax_records" && (
             <div ref={financePanelRef} className="grid gap-5">
