@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { conditionNeedsReview, conditionReviewKey, generatedConditionFromFacts, generateListingDraft, listingCopyBlockReason, listingReadiness, listingWarnings, outputNeedsReview, outputReviewKey, validListingPrice } from "../src/ebayListingTemplate.js";
+import { conditionNeedsReview, conditionReviewKey, generatedConditionFromFacts, generateListingDraft, listingCopyBlockReason, listingTemplateCorruptionReason, listingReadiness, listingWarnings, outputNeedsReview, outputReviewKey, validListingPrice } from "../src/ebayListingTemplate.js";
 import { normalizeItem } from "../src/resellitSchema.js";
 
 const base = { name:"Test Radio", language:"de", ebayTitle:"Test Radio", productDescriptionText:"Tragbares Radio.", ebay:{conditionText:"Gebraucht. Funktioniert."}, chosenListingPrice:"25", shippingNotes:"DHL mit Sendungsverfolgung", classification:"Private Sale / Personal Collection" };
@@ -74,4 +74,29 @@ test("both editor and inventory detail enforce copy review",()=>{
   assert.match(studio,/disabled=\{descriptionBlocked\}/);
   assert.match(studio,/Confirm saved descriptions reviewed/);
   assert.match(app,/copyListingText\(item, "html", "HTML description", listingDraft.htmlDescription\)/);
+});
+
+test("the original branded template remains intact after product corrections", () => {
+  const old = generated(base);
+  const updated = generated({...old, measurements:"37 mm / 18 mm", includedItems:"Nicht originale Box", productDescriptionText:"Ein neuer Hinweis <ohne HTML>."});
+  assert.equal(listingTemplateCorruptionReason(updated.generatedHtmlDescription), "");
+  assert.match(updated.generatedHtmlDescription, /37 mm \/ 18 mm/);
+  assert.match(updated.generatedHtmlDescription, /Nicht originale Box/);
+  assert.match(updated.generatedHtmlDescription, /&lt;ohne HTML&gt;/);
+  for (const stripe of ['height:6px;background:#2f9d9a;border-bottom:3px solid #e0b947;', 'height:3px;background:#d9783b;border-bottom:3px solid #b7412e;']) {
+    assert.ok(updated.generatedHtmlDescription.includes(stripe+'"></div>'));
+  }
+  assert.equal(listingCopyBlockReason(updated,"html"), "");
+});
+
+test("eBay visual editor stripe corruption cannot be approved or exported", () => {
+  const old = generated(base);
+  const damaged = old.generatedHtmlDescription.replace('height:6px;background:#2f9d9a;border-bottom:3px solid #e0b947;"></div>', 'height:6px;background:#2f9d9a;border-bottom:3px solid #e0b947;">Swatch Scuba text</div>');
+  const item = {...old, generatedHtmlDescription:damaged, htmlDescription:damaged};
+  const reviewed = {...item,outputReviewKey:outputReviewKey(item)};
+  assert.match(listingCopyBlockReason(reviewed,"html"), /template is damaged/);
+  assert.match(listingCopyBlockReason(reviewed,"plain"), /template is damaged/);
+  assert.equal(outputNeedsReview(reviewed), true);
+  assert.equal(listingTemplateCorruptionReason("<p>Custom description</p>"),"");
+  assert.equal(listingCopyBlockReason(generated(reviewed),"html"),"");
 });

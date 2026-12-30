@@ -452,7 +452,28 @@ export function outputReviewKey(item) {
   return reviewKey(["buyer-copy-privacy-v2", fresh, saved, conditionReviewKey(item), item.notes || "", item.proofNotes || "", item.noReceiptReason || ""]);
 }
 
+const damagedRetroTemplateMessage = "The retro HTML template is damaged. Regenerate from item facts before copying; do not paste plain text into eBay's visual editor.";
+
+// The two coloured stripes are decorative, not editable content containers.
+// Catch the exact eBay rich-text paste failure without rewriting legitimate
+// custom legacy descriptions or treating a seller's review as a repair.
+export function listingTemplateCorruptionReason(html) {
+  const value = String(html || "");
+  if (!/#2b1b14/i.test(value) || !/#fff8e8/i.test(value)) return "";
+  const stripeStyles = [
+    /height\s*:\s*6px\s*;[^"']*background\s*:\s*#2f9d9a\b/i,
+    /height\s*:\s*3px\s*;[^"']*background\s*:\s*#d9783b\b/i,
+  ];
+  for (const style of stripeStyles) {
+    // Locate opening tags separately so the outer wrapper cannot consume them.
+    const openings = [...value.matchAll(/<div\b[^>]*\bstyle\s*=\s*(["'])(.*?)\1[^>]*>/gi)].filter(match => style.test(match[2]));
+    if (openings.length !== 1) return damagedRetroTemplateMessage;
+    if (!/^\s*<\/div\s*>/i.test(value.slice(openings[0].index + openings[0][0].length))) return damagedRetroTemplateMessage;
+  }
+  return "";
+}
 export function outputNeedsReview(item) {
+  if (listingTemplateCorruptionReason(generateListingDraft(item).htmlDescription)) return true;
   if (listingContainsPrivateNotes(item)) return true;
   const fresh = generateListingDraft(item, { preferSaved: false });
   const saved = generateListingDraft(item);
@@ -466,6 +487,7 @@ export function listingCopyBlockReason(item, kind, candidate) {
     candidate = ({title:draft.title, condition:draft.condition, plain:draft.description, html:draft.htmlDescription, shipping:item.shippingNotes})[kind];
   }
   if ((["plain", "html"].includes(kind) && listingContainsPrivateNotes(item)) || privateNotesMatch(item, candidate)) return privateNotesMessage;
+  if (["plain", "html"].includes(kind)) { const templateReason = listingTemplateCorruptionReason(kind === "html" ? candidate : generateListingDraft(item).htmlDescription); if (templateReason) return templateReason; }
   if (["condition", "plain", "html"].includes(kind) && conditionNeedsReview(item)) return "Review condition wording against the recorded condition and defects before copying.";
   if (["plain", "html"].includes(kind) && outputNeedsReview(item)) return "Saved listing output differs from current item details. Regenerate or explicitly review it before copying.";
   return "";
@@ -505,6 +527,7 @@ export function listingWarnings(item) {
     ...checks.filter(([, done]) => !done).map(([label]) => label === "Price" ? "Chosen listing price must be a positive EUR amount" : `${label} is missing`),
     conditionNeedsReview(item) && "Condition wording needs review against recorded condition and defects",
     listingContainsPrivateNotes(item) && privateNotesMessage,
+    listingTemplateCorruptionReason(pack.htmlDescription),
     !listingContainsPrivateNotes(item) && outputNeedsReview(item) && "Saved listing output differs from current item details; regenerate or review before copying",
     pack.title.length > 80 && "Title is over 80 characters",
     hasLanguageMismatch(item) && "Language may not match the selected listing language",
