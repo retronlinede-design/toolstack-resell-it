@@ -11,7 +11,7 @@ test("Listing Manager opens directly from Dashboard and Stock and returns to Sto
  assert.match(workspace,/onClick=\{listingManager\?onCloseListingManager:onListingManager\}/);
  assert.match(workspace,/aria-label="Listing Manager queues"/);
  assert.match(workspace,/listingManager\?isUnsoldStockRow\(row\)/);
- assert.match(app,/onOpenListing=\{item => editItem\(item, "listing"\)\}/);
+ assert.match(app,/onOpenListing=\{\(item, queueIds\) => editItem\(item, "listing", queueIds\)\}/);
 });
 test("Listing Manager reuses unsold stock queues; sold and collection never become listing candidates",()=>{
  const items=[{id:"a",status:"Listed"},{id:"b",status:"Draft"},{id:"c",status:"Draft",stockWorkflow:{listing:"unlisted"}},{id:"d",status:"Listed",stockWorkflow:{listing:"ended"}},{id:"e",status:"Sold"},{id:"f",status:"personal_collection"},{id:"g",status:"Draft",stockWorkflow:{order:"sold"}}];

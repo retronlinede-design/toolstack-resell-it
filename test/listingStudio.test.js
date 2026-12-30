@@ -16,9 +16,9 @@ test("Listing Studio has one shared item form, three reachable steps, and the ex
   assert.doesNotMatch(studio,/localStorage|onSaveItem|fetch\(/);
 });
 test("draft and listed stock records link directly to the real listing editor, not duplicate item creation",()=>{
-  assert.match(workspace,/\["Draft","Listed"\]\.includes\(row\.status\).*?onOpenListing\(row\.item\)/s);
-  assert.match(app,/onOpenListing=\{item => editItem\(item, "listing"\)\}/);
-  assert.match(app,/openPersistedItemEditor\(item, workflowSection\)/);
+  assert.match(workspace,/\["Draft","Listed"\]\.includes\(row\.status\).*?openListing\(row\.item\)/s);
+  assert.match(app,/onOpenListing=\{\(item, queueIds\) => editItem\(item, "listing", queueIds\)\}/);
+  assert.match(app,/openPersistedItemEditor\(item, workflowSection, queueIds\)/);
 });
 test("preview distinguishes current source content from saved output, and copy remains guarded",()=>{
   assert.match(studio,/showSourcePreview \? fresh : actual/);

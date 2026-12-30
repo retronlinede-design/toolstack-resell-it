@@ -19,3 +19,5 @@
 }
 
 .rw-listing-manager-tabs .retro-editor-nav-button strong{font-size:11px;font-weight:800;background:#eddfce;padding:2px 6px;border-radius:6px;line-height:14px;color:#614630}.rw-listing-manager-tabs .retro-editor-nav-button[aria-current="step"] strong{background:#e8c1ac;color:#702f28}
+
+.rw-manager-table{max-height:68vh}.rw-manager-table table{min-width:720px}.rw-manager-table td{padding:9px 10px}.rw-manager-table th{padding:8px 10px}.rw-manager-table .rw-item-name{max-width:260px}.rw-manager-table .rw-price-cell{font-variant-numeric:tabular-nums;white-space:nowrap}.rw-manager-table .rw-price-cell strong{font-size:13px;font-weight:800}.rw-manager-table .rw-price-drift{color:#9e3f32;font-weight:700}

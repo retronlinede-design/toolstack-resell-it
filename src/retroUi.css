@@ -149,3 +149,14 @@
 .resellit-ui .retro-editor-nav-icon { display: flex; flex: 0 0 16px; color: #9c452f; }
 .resellit-ui .retro-editor-nav-icon svg { width: 16px; height: 16px; }
 .resellit-ui .retro-editor-nav-label { min-width: 0; overflow-wrap: anywhere; }
+/* Shared status badges and sticky editor action bar. */
+.resellit-ui .retro-status{display:inline-flex;align-items:center;border:1px solid var(--badge-line);border-radius:99px;background:var(--badge-bg);color:var(--badge-ink);padding:3px 8px;font-size:11px;font-weight:750;line-height:15px;max-width:100%;white-space:normal;overflow-wrap:anywhere;vertical-align:middle}
+.resellit-ui .retro-status--neutral{--badge-bg:#eee9e2;--badge-line:#d8cfc3;--badge-ink:#65594d}
+.resellit-ui .retro-status--teal{--badge-bg:#dceced;--badge-line:#b6d5d3;--badge-ink:#245b59}
+.resellit-ui .retro-status--gold{--badge-bg:#f3e8cd;--badge-line:#e4c988;--badge-ink:#785b26}
+.resellit-ui .retro-status--orange{--badge-bg:#f8e1c8;--badge-line:#e5b588;--badge-ink:#82401e}
+.resellit-ui .retro-status--green{--badge-bg:#dcece3;--badge-line:#b8d5c2;--badge-ink:#27624b}
+.resellit-ui .retro-status--rust{--badge-bg:#f5dfd9;--badge-line:#e5b4a9;--badge-ink:#9e3f32}
+.resellit-ui .retro-editor-actions{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin:0 0 12px;padding:8px 10px;border:1px solid var(--retro-strong-line);border-radius:10px;background:#fffaf0;box-shadow:0 4px 12px #422b161c}
+.resellit-ui .retro-editor-action-info{display:flex;flex:1 1 240px;min-width:0;align-items:center;flex-wrap:wrap;gap:7px}.retro-editor-action-info>strong{font-size:12px;max-width:min(100%,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.retro-editor-action-info>small{font-size:11px;color:#796957}
+.resellit-ui .retro-editor-action-buttons{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}.resellit-ui .retro-editor-action{display:inline-flex;align-items:center;min-height:36px;border-radius:9px;border:1px solid #ddcdb5;background:#fffdf6;padding:7px 12px;color:#39271c;font-size:12px;font-weight:750;line-height:16px}.resellit-ui .retro-editor-action:hover{background:#f5ebd9}.resellit-ui .retro-editor-action-primary{background:#b74731;border-color:#a5462a;color:#fff}.resellit-ui .retro-editor-action-primary:hover{background:#96392a}.resellit-ui .retro-editor-action:disabled{opacity:.45;cursor:not-allowed}

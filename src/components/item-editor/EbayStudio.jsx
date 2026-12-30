@@ -12,6 +12,7 @@ import { GptListingImport } from "./GptListingImport.jsx";
 import { IncludedAccessoriesEditor } from "./IncludedAccessoriesEditor.jsx";
 import { PackagePlanFields, ListingPriceFields, ItemSpecificsEditor } from "./IntakeDetails.jsx";
 import "./ListingStudio.css";
+import { statusPresentation } from "../../statusPresentation.js";
 
 const steps = [
   ["facts", "Item facts", "Identity & condition"],
@@ -77,7 +78,7 @@ export function EbayStudio({
         <span className="ls-productmark" aria-hidden="true">▣</span>
         <div><p className="ls-kicker">Stock Control / Listing Studio</p><h3>{form.name || "Untitled item"}</h3><span>{[form.brand, form.model, form.category].filter(Boolean).join(" · ") || "Item details"}</span></div>
       </div>
-      <div className="ls-badges"><span>{classificationLabel}</span><span>{statusLabel}</span><ListingReadinessBadge item={form} /></div>
+      <div className="ls-badges"><span>{classificationLabel}</span><span className={statusPresentation(statusLabel)}>{statusLabel}</span><ListingReadinessBadge item={form} /></div>
     </header>
     <nav className="ls-steps" aria-label="Listing steps">
       {steps.map(([key, label, detail], i) => <button key={key} type="button" className={i === stage ? "ls-step active" : "ls-step"} aria-current={i === stage ? "step" : undefined} onClick={() => setStage(i)}><b>{i + 1}</b><span><strong>{label}</strong><small>{detail}</small></span></button>)}

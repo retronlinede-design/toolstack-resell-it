@@ -1311,7 +1311,7 @@ test("Item Editor uses one reachable six-section stock-intake workflow", () => {
   assert.match(visibleEditor, /activeWorkflowSection === "advanced" && <div[\s\S]*?Compliance Status/);
   assert.match(visibleEditor, /activeWorkflowSection === "advanced" && form\.id/);
   assert.doesNotMatch(visibleEditor, /label="(?:Sale date|Final sale price EUR|Platform fees EUR|Actual shipping cost EUR|Tracking number|Refund amount EUR|Return postage cost EUR)"/);
-  assert.match(visibleEditor, /onClick=\{\(\) => saveCurrentItem\(\)\}[^>]*>Save Item<\/button>/);
+  assert.match(source, /role="toolbar" aria-label="Item editor actions"[\s\S]*?onClick=\{\(\) => saveCurrentItem\(\)\}[^>]*>Save Item<\/button>/);
 });
 
 test("Item Editor Phase 1 keeps physical facts while moving research and pricing out of Condition & Testing", () => {

@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { AlertTriangle, FileText, Filter, MoreHorizontal, PackagePlus, Plus, Search } from "lucide-react";
 import { Input, Select } from "../shared/FormControls.jsx";
 import { GptItemImport } from "./GptItemImport.jsx";
+import { statusPresentation } from "../../statusPresentation.js";
 
 function proofLabel(item) {
   if (item.proofStoredExternally === "Yes" || item.proofFileName || item.proofFolderLocation) return "External";
@@ -18,12 +19,7 @@ function proofClass(label) {
   return "border-lime-200 bg-lime-50 text-lime-800";
 }
 
-function statusClass(status) {
-  if (["Sold", "Complete"].includes(status)) return "border-lime-200 bg-lime-50 text-lime-800";
-  if (status === "Listed") return "border-amber-200 bg-amber-50 text-amber-900";
-  if (status === "Returned") return "border-red-200 bg-red-50 text-red-700";
-  return "border-stone-200 bg-white text-stone-700";
-}
+function statusClass(status) { return statusPresentation(status); }
 
 function operationalClassificationLabel(value) {
   return {

@@ -10,6 +10,8 @@ import { FinanceFoundation } from "./components/finance/FinanceFoundation.jsx";
 import { purchaseWriteIssues } from "./financeEvidence.js";
 import { buildFinanceFoundation, validateFinanceExpense } from "./financeFoundation.js";
 import { InventoryTable } from "./components/inventory/InventoryTable.jsx";
+import { nextListingCandidate } from "./listingWorkbench.js";
+import { statusPresentation } from "./statusPresentation.js";
 import { EbayStudio } from "./components/item-editor/EbayStudio.jsx";
 import { StockIntake } from "./components/item-editor/StockIntake.jsx";
 import { newStockIntake, prepareStockIntake, parseIntakeMoney, validIntakeDate, localDate } from "./stockIntake.js";
@@ -317,14 +319,7 @@ function quickProofStatus(item) {
   return "Missing proof";
 }
 
-function statusBadgeClass(item) {
-  const status = itemStatus(item);
-  if (status === "Complete") return "bg-lime-100 text-lime-800 border-lime-200";
-  if (status === "Sold") return "bg-[#e06b2c]/15 text-[#8a3915] border-[#e06b2c]/25";
-  if (status === "Listed") return "bg-[#f0be45]/25 text-[#6f4e05] border-[#f0be45]/35";
-  if (status === "Returned") return "bg-red-50 text-red-700 border-red-200";
-  return "bg-stone-100 text-stone-700 border-stone-200";
-}
+function statusBadgeClass(item) { return statusPresentation(itemStatus(item)); }
 
 function proofBadgeClass(item) {
   if (!needsProofRecord(item)) return "bg-lime-50 text-lime-800 border-lime-200";
@@ -462,11 +457,7 @@ function ListingCompleteness({ item }) {
 
 function ListingReadinessBadge({ item }) {
   const readiness = listingReadiness(item);
-  const className = {
-    "Missing required fields": "border-red-200 bg-red-50 text-red-700",
-    "Needs info": "border-[#f0be45]/40 bg-[#f0be45]/20 text-[#72530b]",
-    Ready: "border-lime-200 bg-lime-50 text-lime-800",
-  }[readiness];
+  const className = statusPresentation(readiness);
   return <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${className}`}>{readiness}</span>;
 }
 
@@ -549,6 +540,7 @@ export default function ResellerItApp() {
   const [activeSalesPanel, setActiveSalesPanel] = useState(null);
   const [showStockDetails, setShowStockDetails] = useState(false);
   const [stockListingManager, setStockListingManager] = useState(false);
+  const [listingEditQueue, setListingEditQueue] = useState([]);
   const [showSalesDetails, setShowSalesDetails] = useState(false);
   const [salesEditItemId, setSalesEditItemId] = useState(null);
   const [stockSection, setStockSection] = useState("needsAttention");
@@ -862,7 +854,8 @@ export default function ResellerItApp() {
     setToastMessage("Draft Eigenbeleg saved.");
   }
 
-  function saveCurrentItem() {
+  function saveCurrentItem(advance = false) {
+    if (draftEigenbelegIsDirty) { setItemSaveErrors(["Save the separately edited Eigenbeleg draft before saving this item."]); return; }
     const errors = validateIntakeDetails(form,itemEditorBaseline,localDate());
     if (!form.name.trim()) errors.push("Enter an item name.");
     const amount = parseIntakeMoney(form.purchasePrice);
@@ -906,8 +899,11 @@ export default function ResellerItApp() {
     const next = editingId
       ? items.map((item) => (item.id === editingId ? { ...item, ...clean } : item))
       : [{ id: crypto.randomUUID(), ...clean }, ...items];
+    const nextItem = advance ? nextListingCandidate(next, listingEditQueue, editingId) : null;
     if (!persist(next)) return;
     closeItemEditorUnconditionally();
+    if (nextItem) openPersistedItemEditor(nextItem, "listing", listingEditQueue);
+    setToastMessage(nextItem ? "Item saved. Next listing opened." : "Item saved.");
   }
 
   function saveItem(e) {
@@ -927,7 +923,8 @@ export default function ResellerItApp() {
     }
   }
 
-  function openPersistedItemEditor(item, workflowSection = "item") {
+  function openPersistedItemEditor(item, workflowSection = "item", queueIds = []) {
+    setListingEditQueue(queueIds);
     setItemSaveErrors([]);
     const normalized = normalizeItem(item);
     const title = normalized.ebayTitle || normalized.listingTitle || "";
@@ -944,8 +941,8 @@ export default function ResellerItApp() {
     setActiveWorkflowSection(workflowSection);
   }
 
-  function editItem(item, workflowSection = "item") {
-    const openItem = () => openPersistedItemEditor(item, workflowSection);
+  function editItem(item, workflowSection = "item", queueIds = []) {
+    const openItem = () => openPersistedItemEditor(item, workflowSection, queueIds);
     if (editingId || itemFormOpen) requestItemEditorReplacement(openItem);
     else openItem();
   }
@@ -1016,6 +1013,7 @@ export default function ResellerItApp() {
     return true;
   }
   function closeItemEditorUnconditionally() {
+    setListingEditQueue([]);
     setEditingId(null);
     setForm(emptyItem);
     setItemSaveErrors([]);
@@ -1520,6 +1518,7 @@ export default function ResellerItApp() {
       };
   const itemEditorIsDirty = itemEditorHasChanges(form, itemEditorBaseline);
   const draftEigenbelegIsDirty = itemEditorHasChanges(draftEigenbelegValues, draftEigenbelegBaseline);
+  const nextListingItem = useMemo(() => listingEditQueue.length ? nextListingCandidate(items, listingEditQueue, editingId) : null, [items,listingEditQueue,editingId]);
 
   useEffect(() => {
     if (!editingId && !itemFormOpen) return undefined;
@@ -2018,7 +2017,7 @@ export default function ResellerItApp() {
         {editingId && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f120f]/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseItemEditor(); }}>
             <div className="w-full max-w-[1400px]" onMouseDown={(event) => event.stopPropagation()}>
-        <form onSubmit={saveItem} className="premium-panel max-h-[calc(100vh-3rem)] overflow-y-auto rounded-3xl border border-[#eadfce] bg-[#fffaf0] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] md:p-4">
+        <form key={editingId} onSubmit={saveItem} className="premium-panel max-h-[calc(100vh-3rem)] overflow-y-auto rounded-3xl border border-[#eadfce] bg-[#fffaf0] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] md:p-4">
           <div data-ui-section="stock" className="retro-dialog-heading mb-4 rounded-2xl border border-[#eadfce] bg-white/80 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
@@ -2030,11 +2029,18 @@ export default function ResellerItApp() {
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" onClick={moveItemToPersonalCollection} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Move to Personal Collection</button>
-              <button type="button" onClick={requestCloseItemEditor} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Close</button>
             </div>
             </div>
           </div>
 
+          <div className="retro-editor-actions" role="toolbar" aria-label="Item editor actions">
+            <div className="retro-editor-action-info"><strong title={form.name}>{form.name || "Untitled item"}</strong><span className={statusPresentation(itemEditorIsDirty || draftEigenbelegIsDirty ? "pending" : "ready")}>{itemEditorIsDirty || draftEigenbelegIsDirty ? "Unsaved changes" : "Saved record"}</span>{listingEditQueue.length>0&&<small>Queue item {listingEditQueue.indexOf(editingId)+1} of {listingEditQueue.length}</small>}</div>
+            <div className="retro-editor-action-buttons">
+              <button type="button" onClick={requestCloseItemEditor} className="retro-editor-action">Close</button>
+              <button type="button" onClick={() => saveCurrentItem()} className="retro-editor-action retro-editor-action-primary">Save Item</button>
+              {listingEditQueue.length>0&&<button type="button" disabled={!nextListingItem} title={nextListingItem?nextListingItem.name:"End of this queue"} onClick={()=>saveCurrentItem(true)} className="retro-editor-action retro-editor-action-primary">Save &amp; Next Item</button>}
+            </div>
+          </div>
           {(editingId || itemFormOpen) && (
             <div className="flex flex-col gap-4">
               <div className={activeWorkflowSection === "listing" ? "hidden" : "premium-card overflow-hidden rounded-3xl border border-stone-200 bg-white shadow-sm"}>
@@ -2140,7 +2146,7 @@ export default function ResellerItApp() {
                   <div className="flex flex-wrap gap-2">
                     {activeWorkflowSection !== "listing" && previousWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(previousWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Previous step</button>}
                     {activeWorkflowSection !== "listing" && nextWorkflowStep && <button type="button" onClick={() => setActiveWorkflowSection(nextWorkflowStep[0])} className="rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50">Next step</button>}
-                    <button type="button" onClick={() => saveCurrentItem()} className="rounded-2xl bg-[#e06b2c] px-4 py-3 text-sm font-semibold text-[#24110e] shadow-[0_10px_24px_rgba(224,107,44,0.18)] hover:bg-[#f0be45]">Save Item</button>
+
                   </div>
                 </div>
 
@@ -2696,7 +2702,7 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" listingManager={stockListingManager} onListingManager={openListingManager} onCloseListingManager={closeListingManager} stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" listingManager={stockListingManager} onListingManager={openListingManager} onCloseListingManager={closeListingManager} stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={(item, queueIds) => editItem(item, "listing", queueIds)} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
           {activeTab === "stock" && listingReconciliationOpen && <ListingReconciliation items={items} batches={ebayImportBatches} onClose={()=>setListingReconciliationOpen(false)} onStage={batch=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={(batchId,selections)=>{const result=approveListingRows({items,batches:ebayImportBatches,batchId,selections});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}}/>}
           {activeTab === "stock" && !listingReconciliationOpen && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
           {activeTab === "stock" && !listingReconciliationOpen && (showStockDetails || gptItemImportOpen) && (
