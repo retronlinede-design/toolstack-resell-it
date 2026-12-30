@@ -27,7 +27,10 @@ test("Banner text is contained and wraps; all header controls use one action des
  assert.match(css,/container: workspace-banner \/ inline-size/);
  assert.match(css,/overflow-wrap: anywhere/);
  assert.match(css,/grid-template-columns: minmax\(0, 1fr\)/);
- assert.match(css,/repeat\(4, minmax\(0, 172px\)\)/);
+ assert.match(css,/flex-wrap: wrap/);
+ assert.match(css,/width: max-content/);
+ assert.match(css,/min-height: 36px/);
+ assert.doesNotMatch(css,/172px|grid-auto-rows:/);
  assert.match(banner,/resellit-banner-text/);
  assert.match(banner,/resellit-banner-actions/);
  for(const name of ["inventory/DashboardWorkspace.jsx","inventory/WorkflowWorkspace.jsx","inventory/ListingReconciliation.jsx","finance/FinanceWorkspace.jsx","tools/Toolbox.jsx"]){const src=read("components/"+name);const hero=src.match(/<WorkspaceBanner [\s\S]*?<\/WorkspaceBanner>/)?.[0];assert.ok(hero?.includes("<BannerAction"),name);assert.doesNotMatch(hero,/<button |<Button |<Action /);}

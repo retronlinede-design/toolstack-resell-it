@@ -548,6 +548,7 @@ export default function ResellerItApp() {
   const [activeFinancePanel, setActiveFinancePanel] = useState(null);
   const [activeSalesPanel, setActiveSalesPanel] = useState(null);
   const [showStockDetails, setShowStockDetails] = useState(false);
+  const [stockListingManager, setStockListingManager] = useState(false);
   const [showSalesDetails, setShowSalesDetails] = useState(false);
   const [salesEditItemId, setSalesEditItemId] = useState(null);
   const [stockSection, setStockSection] = useState("needsAttention");
@@ -1058,6 +1059,7 @@ export default function ResellerItApp() {
   }
 
   function openStockQueue(section, issueFilter = "All items", status = "All statuses") {
+    setStockListingManager(false);
     setStockIntakeFocus(null);
     setListingReconciliationOpen(false);
     setActiveTab("stock");
@@ -1742,6 +1744,12 @@ export default function ResellerItApp() {
   const annualFinance = buildFinanceFoundation({...financeInputs,period:String(financeYear)});
   const dashboard = buildDashboard(financeInputs);
   function openDashboardStock(queue) {openStockQueue("all");setStockIntakeFocus({queue,id:null});}
+  function openListingManager() {
+    openStockQueue("all");
+    setStockListingManager(true);
+    setStockIntakeFocus({queue:"listed",id:null});
+  }
+  function closeListingManager() {openDashboardStock("listed");}
   function openDashboardSales(queue,id=null) {openSalesQueue();setSalesDashboardFocus({queue,id});}
   function openDashboardFinance(section) {if(section==="thisMonth")setClosingMonth(dashboard.month);if(section==="yearEnd")setFinanceYear(dashboard.year);openFinanceQueue(section); }
   const openFinanceImport = () => openFinanceQueue("reconciliation");
@@ -2688,7 +2696,7 @@ export default function ResellerItApp() {
         )}
 
         <section className="grid gap-4">
-          {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
+          {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" listingManager={stockListingManager} onListingManager={openListingManager} onCloseListingManager={closeListingManager} stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={item => editItem(item, "listing")} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
           {activeTab === "stock" && listingReconciliationOpen && <ListingReconciliation items={items} batches={ebayImportBatches} onClose={()=>setListingReconciliationOpen(false)} onStage={batch=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={(batchId,selections)=>{const result=approveListingRows({items,batches:ebayImportBatches,batchId,selections});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}}/>}
           {activeTab === "stock" && !listingReconciliationOpen && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
           {activeTab === "stock" && !listingReconciliationOpen && (showStockDetails || gptItemImportOpen) && (
@@ -2947,7 +2955,7 @@ export default function ResellerItApp() {
           )}
 
           {activeTab === "dashboard" && <DashboardWorkspace model={dashboard}
-            onAdd={openNewItemEditor} onGpt={openGptItemImport} onStock={openDashboardStock}
+            onAdd={openNewItemEditor} onGpt={openGptItemImport} onStock={openDashboardStock} onListingManager={openListingManager}
             onSales={openDashboardSales} onFinance={openDashboardFinance}
             onPurchase={()=>{setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}}
             onOpenItem={id=>{const item=items.find(i=>i.id===id);if(item)editItem(item);}}

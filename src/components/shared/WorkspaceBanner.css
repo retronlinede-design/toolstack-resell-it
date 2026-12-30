@@ -47,32 +47,30 @@
 .resellit-banner-actions {
   width: 100%;
   min-width: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 172px));
-  grid-auto-rows: minmax(48px, auto);
-  min-height: 104px;
-  align-content: start;
-  justify-items: start;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
 }
 .resellit-banner-action {
   box-sizing: border-box;
-  width: 100%;
+  width: max-content;
   min-width: 0;
-  max-width: 172px;
-  min-height: 48px;
-  display: flex;
+  max-width: 100%;
+  min-height: 36px;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: flex-start;
   gap: 7px;
-  padding: 7px 10px;
+  padding: 7px 12px;
   border: 1px solid #ddcdb5;
   border-radius: 9px;
   background: #fffaf0;
   color: #39271c;
   text-align: left;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 750;
   line-height: 16px;
   cursor: pointer;
 }
@@ -86,10 +84,6 @@
 }
 .resellit-banner-action.resellit-banner-primary:hover { background: #96392a; }
 .resellit-banner-action:focus-visible { outline: 2px solid #ffe39b; outline-offset: 2px; }
-@container workspace-banner (min-width: 630px) {
-  .resellit-banner-actions { grid-template-columns: repeat(4, minmax(0, 172px)); min-height: 48px; }
-}
 @container workspace-banner (max-width: 290px) {
   .resellit-banner-body { padding-inline: 12px; }
-  .resellit-banner-actions { grid-template-columns: minmax(0, 1fr); min-height: 0; }
 }
