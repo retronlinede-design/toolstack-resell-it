@@ -378,7 +378,7 @@ function listingResearchLinks(item) {
 
 function SectionHeader({ title, subtitle, count }) {
   return (
-    <div className="rounded-3xl border border-[#b7412e]/15 bg-[#fffdf8] p-4 shadow-[0_14px_34px_rgba(41,37,36,0.055)]">
+    <div data-ui-section="stock" className="retro-subheading rounded-3xl border border-[#b7412e]/15 bg-[#fffdf8] p-4 shadow-[0_14px_34px_rgba(41,37,36,0.055)]">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
           <div className="mb-3 h-1 w-14 rounded-full bg-[#b7412e]" />
@@ -394,7 +394,7 @@ function SectionHeader({ title, subtitle, count }) {
 
 function FinanceHeader({ title, subtitle, meta }) {
   return (
-    <div className="rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
+    <div data-ui-section="finance" className="retro-subheading rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div className="max-w-3xl">
           <div className="mb-2 h-1 w-14 rounded-full bg-gradient-to-r from-[#b7412e] via-[#f0be45] to-[#1f9d99]" />
@@ -1937,7 +1937,7 @@ export default function ResellerItApp() {
   const conditionDefectsLabel = isGermanListing(form) ? "Mängel / Gebrauchsspuren" : "Defects / wear";
 
   return (
-    <div className="min-h-screen bg-[#24120f] p-3 text-stone-900 sm:p-4 md:p-5">
+    <div className="resellit-ui min-h-screen bg-[#24120f] p-3 text-stone-900 sm:p-4 md:p-5">
       {toastMessage && (
         <div className="fixed right-4 top-4 z-[70] rounded-2xl border border-[#f0be45]/40 bg-[#fffaf0] px-4 py-3 text-sm font-semibold text-stone-900 shadow-[0_18px_42px_rgba(0,0,0,0.22)]">
           {toastMessage}
@@ -1990,7 +1990,7 @@ export default function ResellerItApp() {
         </aside>
 
         <input ref={backupFileInputRef} type="file" accept="application/json,.json" onChange={importBackupJson} className="hidden" />
-        <main className="w-full min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5">
+        <main className="w-full min-w-0 space-y-4 rounded-[2rem] border border-[#eadfce] bg-[#f6efe2] p-3 shadow-[0_24px_70px_rgba(0,0,0,0.22)] md:p-5" data-ui-section={activeTab}>
           {storageSafetyWarning && (
             <div role="alert" className="rounded-2xl border border-red-300 bg-red-50 p-4 text-sm font-semibold text-red-900 shadow-sm">
               {storageSafetyWarning}
@@ -2009,9 +2009,9 @@ export default function ResellerItApp() {
         )}
         {editingId && (
           <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#1f120f]/75 p-3 backdrop-blur-sm sm:p-6" onMouseDown={(event) => { if (event.target === event.currentTarget) requestCloseItemEditor(); }}>
-            <div className={activeWorkflowSection === "listing" ? "w-full max-w-[1400px]" : "w-full max-w-6xl"} onMouseDown={(event) => event.stopPropagation()}>
+            <div className="w-full max-w-[1400px]" onMouseDown={(event) => event.stopPropagation()}>
         <form onSubmit={saveItem} className="premium-panel max-h-[calc(100vh-3rem)] overflow-y-auto rounded-3xl border border-[#eadfce] bg-[#fffaf0] p-3 shadow-[0_18px_50px_rgba(0,0,0,0.18)] md:p-4">
-          <div className="mb-4 rounded-2xl border border-[#eadfce] bg-white/80 p-3 shadow-sm">
+          <div data-ui-section="stock" className="retro-dialog-heading mb-4 rounded-2xl border border-[#eadfce] bg-white/80 p-3 shadow-sm">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-stone-500">{editingId ? "Item editor" : "New item"}</p>
@@ -2112,14 +2112,13 @@ export default function ResellerItApp() {
                 )}
               </div>}
 
-              <div className={activeWorkflowSection === "listing" ? "order-1 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" : "order-1 grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"}>
+              <div className="retro-editor-nav order-1" role="navigation" aria-label="Item editor sections">
                 {workflowSections.map(([key, label, Icon, description]) => (
-                  <button key={key} type="button" onClick={() => setActiveWorkflowSection(key)} className={`group rounded-2xl border p-4 text-left shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(41,37,36,0.1)] ${activeWorkflowSection === key ? "border-[#e06b2c]/60 bg-[#e06b2c]/20 ring-2 ring-[#e06b2c]/15" : "border-stone-200 bg-white hover:border-[#f0be45]/50 hover:bg-[#f0be45]/15"}`}>
-                    <div className={activeWorkflowSection === "listing" ? "hidden" : "mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-stone-900 text-amber-50 transition-colors duration-150 group-hover:bg-[#351c17]"}>
+                  <button key={key} type="button" onClick={() => setActiveWorkflowSection(key)} aria-current={activeWorkflowSection === key ? "step" : undefined} title={description} className="retro-editor-nav-button">
+                    <div className="retro-editor-nav-icon">
                       <Icon size={18} />
                     </div>
-                    <p className="text-sm font-semibold text-stone-950">{label}</p>
-                    {activeWorkflowSection !== "listing" && <p className="mt-1 text-xs leading-5 text-stone-500">{description}</p>}
+                    <span className="retro-editor-nav-label">{label}</span>
                   </button>
                 ))}
               </div>
@@ -2620,7 +2619,7 @@ export default function ResellerItApp() {
                   <div className="lg:col-span-2">
                     <p className="mb-1.5 text-xs font-semibold text-neutral-600">{formListingLabels.preview}</p>
                     <div className="max-h-80 overflow-auto rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-                      <div dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form)) }} />
+                      <div className="resellit-description-preview" dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(form.generatedHtmlDescription || form.htmlDescription || generateHtmlDescription(form)) }} />
                     </div>
                   </div>
                 )}
@@ -2658,7 +2657,7 @@ export default function ResellerItApp() {
         )}
 
         {unsavedChangesOpen && (
-          <ModalDialog title="Unsaved changes" closeLabel="Keep Editing" onClose={keepEditingItem}>
+          <ModalDialog section="stock" title="Unsaved changes" closeLabel="Keep Editing" onClose={keepEditingItem}>
             <p className="text-sm leading-6 text-stone-700">You have changes that haven&apos;t been saved. Discard them and close?</p>
             <div className="mt-5 flex justify-end">
               <button type="button" onClick={discardItemEditorChanges} className="rounded-xl border border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600">Discard Changes</button>
@@ -4032,7 +4031,7 @@ export default function ResellerItApp() {
                     <div className="mt-3">
                       <p className="mb-1.5 text-xs font-semibold text-neutral-500">{itemListingLabels.preview}</p>
                       <div className="max-h-80 overflow-auto rounded-xl border border-neutral-200 bg-neutral-50 p-3">
-                        <div dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(listingDraft.htmlDescription) }} />
+                        <div className="resellit-description-preview" dangerouslySetInnerHTML={{ __html: sanitizeHtmlPreview(listingDraft.htmlDescription) }} />
                       </div>
                     </div>
                     <div className="mt-3 flex flex-wrap gap-2">

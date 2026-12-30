@@ -56,7 +56,7 @@ export function ExpenseManager({
 
   return (
     <div className="grid gap-4">
-      <div className="rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
+      <div data-ui-section="finance" className="retro-subheading rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm">
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between"><div><h2 className="text-lg font-semibold text-neutral-950">Expense Manager</h2><p className="mt-1 text-sm text-neutral-600">Record everyday costs now and optional document details for future reporting preparation.</p></div><div className="grid gap-2 sm:grid-cols-2"><StatCard icon={Euro} label="Filtered Total" value={money(filteredExpenseTotal)} sub={`${filteredExpenses.length} records`} /><StatCard icon={FileText} label="Data Issues" value={issueCount} sub="Read-only checks" /></div></div>
       </div>
 

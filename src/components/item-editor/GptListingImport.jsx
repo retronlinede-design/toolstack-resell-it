@@ -153,7 +153,7 @@ export function GptListingImport({ form, setForm, sanitizeHtmlPreview }) {
       {open && (
         <div data-item-editor-nested-dialog="true" className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/55 p-3" role="dialog" aria-modal="true" aria-labelledby="gpt-listing-import-title">
           <div className="max-h-[92vh] w-full max-w-6xl overflow-auto rounded-3xl border border-stone-200 bg-[#fffdf8] p-4 shadow-2xl sm:p-5">
-            <div className="flex items-start justify-between gap-3">
+            <div data-ui-section="stock" className="retro-dialog-heading flex items-start justify-between gap-3">
               <div>
                 <h2 id="gpt-listing-import-title" className="text-xl font-semibold text-stone-950">Update Listing from GPT</h2>
                 <p className="mt-1 text-sm text-stone-600">Paste a ResellIt Listing Package from your listing GPT.</p>

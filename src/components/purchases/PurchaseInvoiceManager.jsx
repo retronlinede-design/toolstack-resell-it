@@ -221,7 +221,7 @@ export function PurchaseInvoiceManager({
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-stone-950/50 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Purchases & Invoices">
       <div className="w-full max-w-6xl overflow-hidden rounded-3xl border border-stone-200 bg-[#fffaf0] shadow-2xl">
-        <header className="flex items-start justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 sm:px-6">
+        <header data-ui-section="stock" className="retro-dialog-heading flex items-start justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 sm:px-6">
           <div><p className="text-xs font-semibold uppercase tracking-wide text-[#9c481b]">Stock Control</p><h2 className="text-xl font-semibold text-stone-950">Purchases & Invoices</h2><p className="mt-1 text-sm text-stone-600">Record purchases, link existing stock, and reconcile allocated costs.</p></div>
           <button type="button" onClick={onClose} aria-label="Close Purchases & Invoices" className="rounded-xl border border-stone-200 bg-white p-2 text-stone-600 hover:bg-stone-50"><X size={18} /></button>
         </header>

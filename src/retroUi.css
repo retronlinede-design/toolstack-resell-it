@@ -1,0 +1,151 @@
+/* ResellIt visual system for legacy utility-based UI. Established workspace
+   banners, sidebar navigation, and generated buyer-facing HTML are not restyled. */
+.resellit-ui {
+  --retro-ink: #30251e;
+  --retro-muted: #796957;
+  --retro-paper: #fffdf6;
+  --retro-well: #f7f0e5;
+  --retro-line: #e4d8c8;
+  --retro-strong-line: #d3c3ad;
+  --retro-focus: #247e77;
+  --retro-section: #42271f;
+  --retro-accent: #f0be45;
+}
+.resellit-ui [data-ui-section="stock"] { --retro-section: #702f28; --retro-accent: #b7412e; }
+.resellit-ui [data-ui-section="sales"] { --retro-section: #82401e; --retro-accent: #e06b2c; }
+.resellit-ui [data-ui-section="finance"] { --retro-section: #6b4c16; --retro-accent: #f0be45; }
+.resellit-ui [data-ui-section="business"] { --retro-section: #36566f; --retro-accent: #567998; }
+.resellit-ui [data-ui-section="tools"] { --retro-section: #20585c; --retro-accent: #1f9d99; }
+
+/* Normalise only generic legacy utility surfaces. Preserve semantic warning,
+   success and error tones, explicit module colours, and existing compact widgets. */
+:where(.resellit-ui) :is(.bg-white,.bg-neutral-50,.bg-stone-50,.bg-neutral-100,.bg-stone-100):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) {
+  background-color: var(--retro-paper);
+}
+:where(.resellit-ui) :is(.bg-neutral-50,.bg-stone-50,.bg-neutral-100,.bg-stone-100,[class~="bg-stone-50/70"],[class~="bg-neutral-50/70"]):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) {
+  background-color: var(--retro-well);
+}
+:where(.resellit-ui) :is(.border-neutral-100,.border-neutral-200,.border-stone-100,.border-stone-200,[class~="border-stone-200/70"]):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) { border-color: var(--retro-line); }
+:where(.resellit-ui) :is(.border-neutral-300,.border-stone-300):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) { border-color: var(--retro-strong-line); }
+:where(.resellit-ui) :is(.text-neutral-950,.text-neutral-900,.text-neutral-800,.text-stone-950,.text-stone-900,.text-stone-800):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) { color: var(--retro-ink); }
+:where(.resellit-ui) :is(.text-neutral-500,.text-neutral-600,.text-neutral-700,.text-stone-500,.text-stone-600,.text-stone-700):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) { color: var(--retro-muted); }
+:where(.resellit-ui) :is(.rounded-3xl,.rounded-2xl):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner, .resellit-workspace-banner *)) { border-radius: 12px; }
+:where(.resellit-ui) :is(.rounded-xl):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)) { border-radius: 9px; }
+:where(.resellit-ui) :is(.hover\:bg-neutral-50,.hover\:bg-stone-50,.hover\:bg-stone-100):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *, .resellit-workspace-banner *)):hover { background-color: #f1e7d7; }
+
+/* Usable, consistent form controls and compact action buttons. Do not change
+   full-width cards, icon actions, status pills or modern CSS-based controls. */
+:where(.resellit-ui) :is(input,select,textarea):is(.border-neutral-200,.border-neutral-300,.border-stone-200,.border-stone-300,.retro-field):not([type=checkbox],[type=radio],[type=range],[type=file]) {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  background: #fffdfa;
+  color: var(--retro-ink);
+  border-color: var(--retro-strong-line);
+}
+:where(.resellit-ui) :is(input,select,textarea):is(.border-neutral-200,.border-neutral-300,.border-stone-200,.border-stone-300,.retro-field):focus-visible {
+  outline: 2px solid var(--retro-focus);
+  outline-offset: 1px;
+  border-color: var(--retro-focus);
+  box-shadow: none;
+}
+:where(.resellit-ui) :is(button,a):is(.px-3,.px-4,.px-5):is(.py-3,.py-2,.py-2\.5):not(:where(.rw-app-sidebar *, .resellit-workspace-banner *, .ls-buyer-preview *, .resellit-description-preview *, .text-left, .rounded-full, .w-full, .flex-1, .retro-dialog-heading *)) {
+  min-height: 34px;
+  max-width: 100%;
+  padding: 7px 11px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+:where(.resellit-ui) :is(button,a):is(.bg-neutral-950,.bg-stone-900,.bg-neutral-900):not(:where(.rw-app-sidebar *, .ls-buyer-preview *, .resellit-description-preview *)) { background: var(--retro-section); color: #fff7e6; }
+:where(.resellit-ui) :is(button,a):focus-visible:not(:where(.rw-app-sidebar *, .resellit-workspace-banner *, .ls-buyer-preview *, .resellit-description-preview *)) { outline: 2px solid var(--retro-focus); outline-offset: 2px; }
+:where(.resellit-ui) button:disabled { cursor: not-allowed; }
+
+/* A compact section-matched version of the established banner for dialogs.
+   The generic form title and close action cannot widen the dialog. */
+.resellit-ui .retro-dialog-heading {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  overflow: hidden;
+  padding: 15px 16px;
+  border: 1px solid #0002;
+  border-radius: 12px;
+  background: var(--retro-section);
+  color: #fff7e6;
+  box-shadow: none;
+}
+.resellit-ui .retro-dialog-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5px;
+  background: var(--retro-accent);
+}
+.resellit-ui .retro-dialog-heading > div { min-width: 0; max-width: 100%; }
+.resellit-ui .retro-dialog-heading > div:only-child { width: 100%; }
+.resellit-ui .retro-dialog-heading h2 { color: #fff7e6; font-size: 20px; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.resellit-ui .retro-dialog-heading p { color: #fff7e6; overflow-wrap: anywhere; }
+.resellit-ui .retro-dialog-heading p.text-xs { color: #ffe4ab; font-weight: 800; letter-spacing: .1em; }
+.resellit-ui .retro-dialog-heading button { background: #fffaf0; color: #39271c; border: 1px solid #ddcdb5; border-radius: 9px; min-height: 34px; padding: 7px 11px; font-size: 12px; font-weight: 700; flex: 0 0 auto; max-width: 100%; }
+.resellit-ui .retro-dialog-heading button:hover { background: #f5ebd9; }
+.resellit-ui .retro-subheading {
+  background: var(--retro-paper);
+  border-color: var(--retro-line);
+  border-left: 4px solid var(--retro-accent);
+  border-radius: 12px;
+  box-shadow: none;
+}
+:where(.resellit-ui) thead:is(.bg-white,.bg-neutral-50,.bg-stone-50) { background: var(--retro-well); }
+.resellit-ui .retro-subheading h2 { color: var(--retro-ink); font-size: 17px; font-weight: 800; overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .resellit-ui .retro-dialog-heading { padding: 14px 12px; }
+  .resellit-ui .retro-dialog-heading h2 { font-size: 18px; }
+}
+@media print {
+  .resellit-ui .retro-dialog-heading { background: white; color: #222; border-color: #ddd; }
+  .resellit-ui .retro-dialog-heading h2, .resellit-ui .retro-dialog-heading p { color: #222; }
+}
+/* The old item editor used large cards and jumped widths between its steps. */
+.resellit-ui .retro-editor-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  align-items: center;
+}
+.resellit-ui .retro-editor-nav-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 7px 12px;
+  border: 1px solid var(--retro-line);
+  border-radius: 9px;
+  background: var(--retro-paper);
+  color: var(--retro-ink);
+  text-align: left;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 16px;
+  flex: 0 0 auto;
+}
+.resellit-ui .retro-editor-nav-button[aria-current="step"] {
+  border-color: #b7412e;
+  color: #702f28;
+  background: #f6e1d8;
+  box-shadow: inset 3px 0 #b7412e;
+}
+.resellit-ui .retro-editor-nav-button:hover { background: #f1e7d7; }
+.resellit-ui .retro-editor-nav-icon { display: flex; flex: 0 0 16px; color: #9c452f; }
+.resellit-ui .retro-editor-nav-icon svg { width: 16px; height: 16px; }
+.resellit-ui .retro-editor-nav-label { min-width: 0; overflow-wrap: anywhere; }
