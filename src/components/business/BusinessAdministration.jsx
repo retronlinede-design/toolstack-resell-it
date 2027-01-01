@@ -1,5 +1,6 @@
 import {useState,useEffect,useRef} from 'react';
 import {WorkspaceBanner,BannerAction} from '../shared/WorkspaceBanner.jsx';
+import {BusinessFeeCalculator} from './BusinessFeeCalculator.jsx';
 import {adminSummary,adminStatuses,latestAdmin} from '../../businessAdministration.js';
 const panel='min-w-0 rounded-2xl border border-[#ddcdb5] bg-[#fffdf8] p-4 shadow-sm';
 const button='inline-flex w-fit items-center rounded-lg border border-[#bc9c78] bg-[#fffaf0] px-3 py-2 text-xs font-bold text-[#3b2b20] hover:bg-[#f1e4c9] disabled:opacity-40';
@@ -8,15 +9,17 @@ const field='mt-1 block w-full min-w-0 rounded-lg border border-[#ddcdb5] bg-whi
 const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const groups=['Before starting','Registration','Before commercial listing','Ongoing control'];
 export function BusinessAdministration({events,onSave,onFinance,onStock,onBackup,onPackaging}){
+ const [showFees,setShowFees]=useState(false);
  const [edit,setEdit]=useState(null),[error,setError]=useState(''),[message,setMessage]=useState('');
  const editRef=useRef(null); useEffect(()=>{if(edit?.taskId)editRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[edit?.taskId]); const summary=adminSummary(events,today());
  function begin(task){const prior=latestAdmin(events,task.id);setError('');setMessage('');setEdit({taskId:task.id,status:prior?.status||'not_started',reference:prior?.reference||'',note:prior?.note||'',reviewDate:prior?.reviewDate||'',expectedRevision:prior?.id??null});}
  function submit(){try{setError('');if(!onSave({...edit,id:crypto.randomUUID()}))throw Error('Save not confirmed. Your entered details remain here.');setEdit(null);setMessage('Administrative review saved. Previous review history retained.');}catch(e){setError(e.message);}}
  const selected=summary.rows.find(r=>r.id===edit?.taskId);
  return <section aria-label="Business administration" className="grid min-w-0 w-full gap-3">
-  <WorkspaceBanner section="business" eyebrow="business preparation" title="Business Administration" description="Plan and document a business setup, obligations and ongoing administration. Track what is known, what is waiting and what needs action."><BannerAction onClick={onBackup}>Export backup</BannerAction><BannerAction onClick={onPackaging}>Packaging Tracker</BannerAction><BannerAction onClick={()=>onFinance('privateSeller')}>Private seller monitor</BannerAction></WorkspaceBanner>
+  <WorkspaceBanner section="business" eyebrow="business preparation" title="Business Administration" description="Plan and document a business setup, obligations and ongoing administration. Track what is known, what is waiting and what needs action."><BannerAction onClick={onBackup}>Export backup</BannerAction><BannerAction primary onClick={()=>setShowFees(v=>!v)}>{showFees?'Close fee calculator':'eBay business fees'}</BannerAction><BannerAction onClick={onPackaging}>Packaging Tracker</BannerAction><BannerAction onClick={()=>onFinance('privateSeller')}>Private seller monitor</BannerAction></WorkspaceBanner>
   <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs leading-5 text-amber-950"><strong>Preparation workspace, not a determination that trading is permitted.</strong> Status reflects your own documented review. Saving does not register a business, change an eBay account, submit tax forms, or change any stock classification. Requirements vary by activity and circumstances; check authoritative sources before acting. Avoid storing passwords, full identity numbers or bank details.</div>
   <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[['Checklist topics',summary.rows.length],['Documented',summary.documented],['Waiting for response',summary.waiting],['Review dates overdue',summary.overdue]].map(([label,n])=><article key={label} className={panel}><p className="text-[11px] font-bold uppercase text-[#81674f]">{label}</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#3c2a20]">{n}</p></article>)}</div>
+  {showFees&&<BusinessFeeCalculator onClose={()=>setShowFees(false)}/>}
   {message&&<p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">{message}</p>}
   {edit&&<section ref={editRef} aria-label="Review administrative record" className={panel}><h2 className="font-bold text-lg">{selected.title}</h2><p className="text-xs text-stone-600">Previous status: {adminStatuses[selected.current?.status||'not_started']}. Save appends a dated review; it does not overwrite the previous review.</p><div className="mt-3 grid gap-3 sm:grid-cols-2">
    <label className="text-xs font-bold">Status<select aria-label="Administration status" className={field} value={edit.status} onChange={e=>setEdit({...edit,status:e.target.value})}>{Object.entries(adminStatuses).map(([v,label])=><option key={v} value={v}>{label}</option>)}</select></label>
