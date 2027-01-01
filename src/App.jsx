@@ -3725,7 +3725,7 @@ export default function ResellerItApp() {
 
           {activeTab === "business" && <BusinessAdministration events={businessAdministration} onSave={saveBusinessReview} onStock={()=>openDashboardStock("all")} onFinance={openDashboardFinance} onBackup={exportJson} onPackaging={()=>setActiveTab("packaging")}/>}
 
-          {activeTab === "packaging" && <PackagingTracker events={packagingEvents} items={items} onSave={savePackaging} onBackup={exportJson} onBusiness={()=>setActiveTab("business")}/>}
+          {activeTab === "packaging" && <PackagingTracker events={packagingEvents} adminEvents={businessAdministration} onAdminSave={saveBusinessReview} items={items} onSave={savePackaging} onBackup={exportJson} onBusiness={()=>setActiveTab("business")}/>}
           {activeTab === "tools" && (
             <div className="grid gap-4">
               <Toolbox dashboard={dashboard} complianceSummary={complianceSummary} activeToolPanel={activeToolPanel} batchCount={ebayImportBatches.length}

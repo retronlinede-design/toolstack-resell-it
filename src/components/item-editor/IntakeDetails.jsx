@@ -1,14 +1,28 @@
-import { Input } from "../shared/FormControls.jsx";
+import { Input, Select } from "../shared/FormControls.jsx";
 import { packageFields } from "../../intakeDetails.js";
+import { DHL_PRESETS, dhlPreset, parcelFitWarnings } from "../../dhlParcelPresets.js";
 
 const field=(form,change,key,label,props={})=><Input key={key} label={label} value={form[key]??""} onChange={e=>change(key,e.target.value)} {...props}/>;
 export function AcquisitionYearField({form,change}) {
   return field(form,change,"purchaseYear","Acquisition year (if exact date unknown)",{inputMode:"numeric",maxLength:4,placeholder:"e.g. 2022",disabled:!!form.purchaseDate});
 }
 export function PackagePlanFields({form,change}) {
+  const preset=dhlPreset(form.plannedShippingService);
+  const warnings=parcelFitWarnings(form);
   return <>
+    <Select label="Parcel preset" value={preset?.service||""} onChange={e=>change("plannedShippingService",e.target.value)}>
+      <option value="">Custom / not selected</option>
+      {DHL_PRESETS.map(p=><option key={p.service} value={p.service}>{p.service}</option>)}
+    </Select>
+    {!preset&&field(form,change,"plannedShippingService","Planned shipping service",{placeholder:"e.g. DHL Paket or collection"})}
+    {preset&&<div className="rounded-xl border border-stone-200 bg-stone-50 p-2 text-xs">
+      <strong>Up to {preset.maxKg} kg · {preset.maxCm.join(" × ")} cm</strong>
+      {preset.girthCm&&<p>Maximum girth {preset.girthCm} cm.</p>}
+      <p>eBay label reference €{preset.referencePrice.toFixed(2)} (29 Dec 2026). Check current rate when buying.</p>
+      <p>Measure the packed parcel separately; buyer postage stays independent.</p>
+    </div>}
     {packageFields.map(([key,label])=>field(form,change,key,label,{inputMode:"decimal",placeholder:"Not measured"}))}
-    {field(form,change,"plannedShippingService","Planned shipping service",{placeholder:"e.g. DHL Paket",className:""})}
+    {warnings.length>0&&<div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-2 text-xs text-amber-950">{warnings.join(" ")}</div>}
     {field(form,change,"plannedShippingCharge","Planned buyer postage (EUR)",{inputMode:"decimal",placeholder:"Unknown, 0, or 5,00"})}
   </>;
 }

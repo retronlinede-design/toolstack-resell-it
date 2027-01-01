@@ -1,3 +1,4 @@
+import { assertLucid, cleanLucid } from "./lucidRegistration.js";
 // A dated, append-only record of the operator's own administrative review.
 export const businessTasks = [
  {id:'scope',group:'Before starting',title:'Activity and start date',detail:'Clarify the proposed activities, place of business, genuine private disposals versus resale activity, and opening date. Do not treat platform reporting thresholds as permission to trade.',source:'https://verwaltung.bund.de/leistungsverzeichnis/DE/leistung/99050012104000'},
@@ -24,6 +25,7 @@ export function assertBusinessAdministration(events){
  const ids=new Set();
  for(const e of events){
   if(!e||!str(e.id,100)||!e.id||ids.has(e.id)||!keys.has(e.taskId)||!Object.hasOwn(adminStatuses,e.status)||!str(e.reference,300)||!str(e.note,2000)||!date(e.reviewDate)||!time(e.recordedAt)||((e.status==='documented')&&!e.reference.trim())||(e.status==='not_applicable'&&!e.note.trim()))throw Error('Invalid business administration record.');
+  if(Object.hasOwn(e,"lucid")){if(e.taskId!=="packaging")throw Error("LUCID details belong to packaging.");assertLucid(e.lucid);}
   ids.add(e.id);
  }
  return events;
@@ -33,9 +35,12 @@ export function adminSummary(events,today){
  const rows=businessTasks.map(task=>({...task,current:latestAdmin(events,task.id)}));
  return {rows,documented:rows.filter(r=>r.current?.status==='documented').length,notApplicable:rows.filter(r=>r.current?.status==='not_applicable').length,waiting:rows.filter(r=>r.current?.status==='waiting').length,overdue:rows.filter(r=>r.current?.reviewDate&&r.current.reviewDate<today&&!['documented','not_applicable'].includes(r.current.status)).length};
 }
-export function appendAdminReview(events,{taskId,status,reference='',note='',reviewDate='',expectedRevision=null,id,recordedAt=new Date().toISOString()}){
+export function appendAdminReview(events,{taskId,status,reference='',note='',reviewDate='',expectedRevision=null,id,lucid,recordedAt=new Date().toISOString()}){
  assertBusinessAdministration(events);
  if((latestAdmin(events,taskId)?.id??null)!==expectedRevision)throw Error('This administrative record has changed. Reopen it before saving.');
+ const prior=latestAdmin(events,taskId);
  const entry={id,taskId,status,reference:reference.trim(),note:note.trim(),reviewDate,recordedAt};
+ if(lucid!==undefined)entry.lucid=cleanLucid(lucid);
+ else if(prior?.lucid)entry.lucid=prior.lucid;
  return assertBusinessAdministration([...events,entry]);
 }

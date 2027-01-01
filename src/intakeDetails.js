@@ -1,3 +1,4 @@
+import { parcelFitWarnings } from "./dhlParcelPresets.js";
 const trim = value => String(value ?? "").trim();
 export const packageFields = [
   ["packageWeightKg","Packed weight (kg)",3],
@@ -29,6 +30,7 @@ export function validateIntakeDetails(form,baseline=null,today=new Date().toISOS
   }
   for(const [key,label,places] of packageFields)
     if(changed(form,baseline,[key])&&!parseIntakeDecimal(form[key],places,true).ok) errors.push(label+" must be blank or a positive decimal.");
+  if(changed(form,baseline,["plannedShippingService",...packageFields.map(([key])=>key)])) errors.push(...parcelFitWarnings(form));
   if(changed(form,baseline,["plannedShippingCharge"])&&!parseIntakeDecimal(form.plannedShippingCharge).ok) errors.push("Planned buyer postage must be blank or a non-negative EUR amount.");
   if(changed(form,baseline,["chosenListingPrice","minimumAcceptPrice"])) {
     const asking=parseIntakeDecimal(form.chosenListingPrice,2,true), minimum=parseIntakeDecimal(form.minimumAcceptPrice,2,true);
