@@ -25,7 +25,7 @@ test('v5 backup round-trips admin history and preserves existing items and sourc
  const items=[{id:'one',name:'Watch',status:'Draft',stockWorkflow:{listing:'unlisted'}}],batches=[{id:'report',columns:[],rows:[]}];
  const events=appendAdminReview([],entry);
  const backup=createBackup({items,ebayImportBatches:batches,businessAdministration:events},at);
- assert.equal(backup.version,5);
+ assert.equal(backup.version,6);
  assert.deepEqual(prepareBackupRestore(backup).businessAdministration,events);
  const loaded=loadInitialAppData({getItem:k=>k===STORAGE_KEY?JSON.stringify(backup):null});
  assert.equal(loaded.warning,'');assert.deepEqual(loaded.data.businessAdministration,events);

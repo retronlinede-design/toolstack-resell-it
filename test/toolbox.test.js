@@ -18,7 +18,7 @@ test("roadmap is informational rather than dead or fake buttons and tooling make
  assert.match(tools,/Not yet available/);
  assert.doesNotMatch(tools,/\sdisabled(?:=|\s|>)/);
  assert.match(app,/not a determination of tax obligations or private seller eligibility/);
- assert.match(app,/Version 5 JSON backups include all twelve data collections/);
+ assert.match(app,/Version 6 JSON backups include all thirteen data collections/);
  assert.match(app,/raw eBay import batches/);
  assert.match(tools,/Advanced diagnostics/);
  assert.match(tools,/onPanel\("canonical_field_audit"\)/);

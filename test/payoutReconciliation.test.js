@@ -42,7 +42,7 @@ test("Overlapping, repeated or altered sources fail closed rather than double ma
 });
 test("Version 5 backup and storage preserve review history; older backup cannot silently remove it",()=>{
  const reviews=match(),backup=createBackup({items:[],ebayImportBatches:batches,payoutReviews:reviews});
- assert.equal(backup.version,5);assert.deepEqual(prepareBackupRestore(backup).payoutReviews,reviews);
+ assert.equal(backup.version,6);assert.deepEqual(prepareBackupRestore(backup).payoutReviews,reviews);
  const old={...backup,version:3};delete old.payoutReviews;
  assert.deepEqual(prepareBackupRestore(old).payoutReviews,[]);assert.throws(()=>prepareBackupRestore(old,batches,reviews),/omits payout review history/);
  const broken={...backup};delete broken.payoutReviews;assert.throws(()=>validateStoredCollections(broken),/payoutReviews/);
