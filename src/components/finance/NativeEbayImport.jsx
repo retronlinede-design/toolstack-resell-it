@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { parseGermanOrders,parseGermanPayments,makeNativeBatch,nativeOrderPatch,NATIVE_EBAY_KIND } from "../../nativeEbayImport.js";
+import { parseGermanOrders,parseGermanPayments,makeNativeBatch,nativeOrderPatch,NATIVE_EBAY_KIND,previewLateLabels } from "../../nativeEbayImport.js";
 const money=c=>c==null?"Unverified":new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR"}).format(c/100);
 const box="rounded-xl border border-stone-200 bg-white p-3";
 const action="rounded-xl bg-[#b7412e] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40";
@@ -18,13 +18,14 @@ function Totals({summary}){
     <p className="sm:col-span-2 lg:col-span-4 text-xs text-stone-600">Payouts and purchase debits are not revenue or assumed business expenses. {summary.missingLabelCosts} orders without verified shipping-label costs; {summary.orphanCostRows} unmatched cost/event rows; {summary.extraPaymentSales} extra payment sales.</p>
   </div>;
 }
-export function NativeEbayImport({items,records,batches,onStage,onApprove}){
+export function NativeEbayImport({items,records,batches,onStage,onApprove,onLateLabels}){
   const [orders,setOrders]=useState(null),[payments,setPayments]=useState(null),[preview,setPreview]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false),[active,setActive]=useState(""),[overrides,setOverrides]=useState({}),[selections,setSelections]=useState({}),[message,setMessage]=useState("");
+  const [late,setLate]=useState([]),[lateChecked,setLateChecked]=useState({});
   const nativeBatches=batches.filter(x=>x.nativeKind===NATIVE_EBAY_KIND),current=nativeBatches.find(x=>x.id===active)||nativeBatches[0];
   const currentRows=current?records.filter(x=>x.batchId===current.id&&x.nativeKind===NATIVE_EBAY_KIND):[];
   async function load(e,kind){
     const f=e.target.files?.[0];e.target.value="";if(!f)return;
-    setError("");setMessage("");setPreview(null);setBusy(true);
+    setError("");setMessage("");setPreview(null);setLate([]);setLateChecked({});setBusy(true);
     if(kind==="orders")setOrders(null);else setPayments(null);
     try{const parsed=await readFile(f,kind==="orders"?parseGermanOrders:parseGermanPayments);if(kind==="orders")setOrders(parsed);else setPayments(parsed);}catch(ex){setError(ex.message);}finally{setBusy(false);}
   }
@@ -49,6 +50,7 @@ export function NativeEbayImport({items,records,batches,onStage,onApprove}){
     <p className="mt-1 text-sm text-stone-600">Download Alle Bestellungen and Transaktionsbericht for the same period. Original CSV files stay on your computer; only necessary order and accounting fields plus source fingerprints are stored.</p>
     <div className="mt-4 grid gap-3 sm:grid-cols-2">{[["orders","Orders CSV (Alle Bestellungen)",orders],["payments","Payment CSV (Transaktionsbericht)",payments]].map(([k,label,data])=><label key={k} className={box}><span className="text-sm font-bold">{label}</span><input aria-label={label} type="file" accept=".csv,text/csv" disabled={busy} onChange={e=>load(e,k)} className="mt-2 block w-full text-sm"/>{data&&<p className="mt-2 break-all text-xs text-green-800">{data.source.name} · {data.rows.length} valid rows</p>}</label>)}</div>
     <button type="button" className={action+" mt-3"} onClick={prepare} disabled={busy||!orders||!payments}>Preview eBay reconciliation</button>
+    <div className="mt-3"><button className={action} disabled={busy||!payments} type="button" onClick={()=>{setError("");setMessage("");setLateChecked({});try{const next=previewLateLabels({payments:payments.rows,source:payments.source,records,items,batches});setLate(next);if(!next.length)setMessage("No eligible missing labels in this payment file.");}catch(e){setError(e.message);}}}>Review late shipping labels (payment CSV only)</button>{late.map(x=><label key={x.recordId} className={box+" mt-2 block"}><input type="checkbox" checked={!!lateChecked[x.recordId]} onChange={e=>setLateChecked(old=>({...old,[x.recordId]:e.target.checked}))}/> {x.title} · {x.orderId}: missing report label → {money(x.labelCents)}. Existing item charge must agree. </label>)}{late.length>0&&<button className={action} disabled={!late.some(x=>lateChecked[x.recordId])} onClick={()=>{try{if(!window.confirm("Apply only individually reviewed missing shipping labels? Original sale reports remain unchanged."))return;if(!onLateLabels({payments:payments.rows,source:payments.source,selections:late.filter(x=>lateChecked[x.recordId])}))throw Error("Save failed.");setLate([]);setLateChecked({});setMessage("Reviewed missing labels refreshed; no orders or expenses created.");}catch(e){setError(e.message);}}}>Apply reviewed shipping labels</button>}</div>
     {preview&&<div className="mt-4"><Totals summary={preview.batch.summary}/><p className="mt-3 text-sm">No inventory changes yet. Save the redacted report pair before reviewing individual matches.</p><button className={action+" mt-2"} type="button" onClick={stage}>Save reports for review</button></div>}
     {error&&<p role="alert" className="mt-3 rounded-xl bg-red-50 p-3 font-semibold text-red-800">{error}</p>}
     {message&&<p role="status" className="mt-3 rounded-xl bg-green-50 p-3 font-semibold text-green-800">{message}</p>}

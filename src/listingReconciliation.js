@@ -60,3 +60,26 @@ export function approveListingRows({items,batches,batchId,selections,now=new Dat
  const byItem=new Map([...chosen.values()].map(v=>[v.itemId,v.after]));return {items:items.map(i=>byItem.has(i.id)?{...i,...byItem.get(i.id)}:i),batches:batches.map(b=>b.id===batchId?{...b,rows:b.rows.map(r=>chosen.has(r.id)?{...r,review:chosen.get(r.id)}:r)}:b)};
 }
 export function listingOverview(batch,items){const active=batch.rows.filter(r=>r.kind==='active'),inactive=batch.rows.filter(r=>r.kind==='inactive');const referenced=new Set(batch.rows.flatMap(r=>[r.review?.itemId,r.suggestedItemId]).filter(Boolean));return {active:active.length,inactive:inactive.length,askingCents:active.filter(r=>!r.problems.length).reduce((n,r)=>n+r.priceCents*r.quantity,0),watchers:active.reduce((n,r)=>n+(r.watchers??0),0),withWatchers:active.filter(r=>r.watchers>0).length,applied:batch.rows.filter(r=>r.review).length,missing:items.filter(i=>itemEligible(i)&&readWorkflow(i).values.listing==='listed'&&!referenced.has(i.id)),blocked:batch.rows.filter(r=>r.problems.length).length};}
+
+
+// A relisted old ID is not a second physical item. Keep the active report intact;
+ // approve the replacement only when a later inactive export independently proves it ended.
+export function previewRelist({items,batches,batchId,rowId,itemId,inactive,observedAt,now=new Date().toISOString()}){
+ const batch=batches.find(b=>b.id===batchId&&isListing(b)),row=batch?.rows.find(r=>r.id===rowId),item=items.find(i=>i.id===itemId);
+ if(!batch||!row||row.kind!=="active"||row.review||!itemEligible(item)||batches.some(b=>isListing(b)&&Date.parse(b.observedAt)>Date.parse(batch.observedAt)))throw Error("Choose an unreviewed row in the latest active listing snapshot.");
+ if(batch.rows.some(r=>r.review?.itemId===item.id))throw Error("Item was already reviewed in this snapshot.");
+ if(!item.ebayItemId||item.ebayItemId===row.listingId||item.ebayListingSnapshot?.listingId!==item.ebayItemId||item.ebayListingSnapshot?.kind!=="active")throw Error("A different existing active listing reference is required.");
+ if(!inactive?.source?.name||!hashOk(inactive.source.sha256)||!validTime(observedAt)||Date.parse(observedAt)<Date.parse(batch.observedAt)||Date.parse(observedAt)>Date.parse(now))throw Error("Confirm the later inactive report generation time.");
+ const ended=inactive.rows.filter(r=>r.listingId===item.ebayItemId&&r.kind==="inactive");
+ if(ended.length!==1||ended[0].soldStatus!=="Unsold"||ended[0].relistStatus!=="Relisted"||ended[0].quantity!==1||!ended[0].endRaw||ended[0].site!=="DE"||!["FIXED_PRICE","FixedPrice"].includes(ended[0].format)||ended[0].problems.some(x=>x!=="Not an ended, unsold and unrelisted listing."))throw Error("Inactive report does not verify the old listing was unsold and relisted.");
+ if(batch.rows.some(x=>x.kind==="active"&&x.listingId===item.ebayItemId))throw Error("Previous listing is still active in the saved snapshot.");
+ if(![item.ebayTitle,item.listingTitle,item.name].some(v=>norm(v)===norm(row.title))||items.some(x=>x.id!==item.id&&[x.ebayTitle,x.listingTitle,x.name].some(v=>norm(v)===norm(row.title))))throw Error("New listing requires a unique exact title match.");
+ const verified={...item,ebayItemId:""};
+ const patch=listingPatch(batch,row,verified,items);
+ return {batchId,rowId,itemId,before:beforeListingPatch(item,patch),patch,old:{id:ended[0].listingId,title:ended[0].title,endRaw:ended[0].endRaw,sourceRow:ended[0].sourceRow,soldStatus:ended[0].soldStatus,relistStatus:ended[0].relistStatus,source:inactive.source,observedAt}};
+}
+export function approveRelist({items,batches,inactive,observedAt,selection,now=new Date().toISOString()}){
+ const plan=previewRelist({items,batches,batchId:selection.batchId,rowId:selection.rowId,itemId:selection.itemId,inactive,observedAt,now});
+ if(JSON.stringify(plan)!==JSON.stringify(selection))throw Error("Relist evidence or inventory changed. Review again.");
+ return {items:items.map(i=>i.id===plan.itemId?{...i,...plan.patch}:i),batches:batches.map(b=>b.id===plan.batchId?{...b,rows:b.rows.map(r=>r.id===plan.rowId?{...r,review:{itemId:plan.itemId,before:plan.before,after:plan.patch,relistEvidence:plan.old,approvedAt:now}}:r)}:b)};
+}

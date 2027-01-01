@@ -2,7 +2,7 @@ import { expenseProof } from "./financeEvidence.js";
 import { payoutStatus } from "./payoutReconciliation.js";
 import { isSoldStatus, platformFees } from "./resellitLogic.js";
 import { parseIntakeMoney, localDate, validIntakeDate } from "./stockIntake.js";
-import { NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
+import { NATIVE_EBAY_KIND, effectiveNativeLabel } from "./nativeEbayImport.js";
 
 const trim=v=>String(v??"").trim();
 const fold=v=>trim(v).toLowerCase();
@@ -31,7 +31,7 @@ export function reportFinance(batches=[],records=[],period,payoutReviews=[]) {
   const posted=new Set(records.filter(r=>r.nativePosted&&r.postingStatus==="posted").map(r=>orderKey(r.nativeOrder||r)));
   const selected=[...byKey.entries()].filter(([,r])=>periodContains(r.saleDate,period));
   const usable=selected.filter(([k,r])=>!conflicts.has(k)&&r.currency==="EUR"&&validCents(r.itemCents)&&validCents(r.buyerShippingCents)&&validCents(r.grossCents)&&r.grossCents===r.itemCents+r.buyerShippingCents);
-  const orders=usable.map(([key,r])=>({key,sourceBatchIds:sourceRefs.get(key),title:r.title,date:r.saleDate,posted:posted.has(key),grossCents:r.grossCents,itemCents:r.itemCents,buyerShippingCents:r.buyerShippingCents,feeCents:sum([r.baseFeeCents,r.adFeeCents,r.otherFeeCents],v=>validCents(v)?v:0),feeIncomplete:![r.baseFeeCents,r.adFeeCents,r.otherFeeCents].every(validCents),labelCostCents:validCents(r.labelCostCents)?r.labelCostCents:null,needsReview:(r.problems||[]).length>0}));
+  const orders=usable.map(([key,r])=>({key,sourceBatchIds:sourceRefs.get(key),title:r.title,date:r.saleDate,posted:posted.has(key),grossCents:r.grossCents,itemCents:r.itemCents,buyerShippingCents:r.buyerShippingCents,feeCents:sum([r.baseFeeCents,r.adFeeCents,r.otherFeeCents],v=>validCents(v)?v:0),feeIncomplete:![r.baseFeeCents,r.adFeeCents,r.otherFeeCents].every(validCents),labelCostCents:effectiveNativeLabel(r,records),needsReview:(r.problems||[]).length>0}));
   // For overlapping reports, identical transaction row multiplicity is not additive.
   // Payout rows can have no unique ID; overlap must remain visibly provisional.
   const transactionGroups=new Map();

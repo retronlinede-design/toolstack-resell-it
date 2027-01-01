@@ -30,7 +30,7 @@ import { createBackup, prepareBackupRestore, BACKUP_VERSION } from "./backupFoun
 import { StockWorkflow } from "./components/inventory/StockWorkflow.jsx";
 import { WorkflowWorkspace } from "./components/inventory/WorkflowWorkspace.jsx";
 import { ListingReconciliation } from "./components/inventory/ListingReconciliation.jsx";
-import { approveListingRows,LISTING_REPORT_KIND } from "./listingReconciliation.js";
+import { approveListingRows,approveRelist,LISTING_REPORT_KIND } from "./listingReconciliation.js";
 import { DashboardWorkspace } from "./components/inventory/DashboardWorkspace.jsx";
 import { ResearchPricing } from "./components/tools/ResearchPricing.jsx";
 import { StockInventoryReport } from "./components/tools/StockInventoryReport.jsx";
@@ -43,7 +43,7 @@ import { BusinessAdministration } from "./components/business/BusinessAdministra
 import { appendAdminReview } from "./businessAdministration.js";
 import { buildDashboard } from "./dashboardModel.js";
 import { NativeEbayImport } from "./components/finance/NativeEbayImport.jsx";
-import { approveNativeOrders, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
+import { approveNativeOrders, approveLateLabels, NATIVE_EBAY_KIND } from "./nativeEbayImport.js";
 import { auditCanonicalFieldConflicts } from "./canonicalFieldAudit.js";
 import { buildPurchaseFinanceDiagnostics } from "./financeDiagnostics.js";
 import { createExpenseEvidenceRecord, expenseTotal, filterExpenses, updateExpenseEvidenceRecord } from "./expenseManager.js";
@@ -2703,7 +2703,7 @@ export default function ResellerItApp() {
 
         <section className="grid gap-4">
           {activeTab === "stock" && !listingReconciliationOpen && <WorkflowWorkspace key="stock-workspace" mode="stock" listingManager={stockListingManager} onListingManager={openListingManager} onCloseListingManager={closeListingManager} stockIntakeFocus={stockIntakeFocus} onListingReconciliation={()=>setListingReconciliationOpen(v=>!v)} items={items} records={normalizedEbayRecords} onOpenItem={editItem} onOpenListing={(item, queueIds) => editItem(item, "listing", queueIds)} onAdd={openNewItemEditor} onGpt={openGptItemImport} onPurchases={() => {setPurchaseManagerInitialTransactionId("");setPurchaseManagerOpen(true);}} onOther={() => openSalesQueue()} onAdvanced={() => setShowStockDetails(value=>!value)} advancedOpen={showStockDetails} />}
-          {activeTab === "stock" && listingReconciliationOpen && <ListingReconciliation items={items} batches={ebayImportBatches} onClose={()=>setListingReconciliationOpen(false)} onStage={batch=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={(batchId,selections)=>{const result=approveListingRows({items,batches:ebayImportBatches,batchId,selections});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}}/>}
+          {activeTab === "stock" && listingReconciliationOpen && <ListingReconciliation items={items} batches={ebayImportBatches} onRelist={input=>{const result=approveRelist({...input,items,batches:ebayImportBatches});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}} onClose={()=>setListingReconciliationOpen(false)} onStage={batch=>persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={(batchId,selections)=>{const result=approveListingRows({items,batches:ebayImportBatches,batchId,selections});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,normalizedEbayRecords,ebayMappingProfiles,result.batches);}}/>}
           {activeTab === "stock" && !listingReconciliationOpen && showStockDetails && <StockWorkflow defaultOpen={true} items={items} onOpenItem={editItem} onSave={(id, stockWorkflow) => persist(items.map(item => item.id === id ? {...item,stockWorkflow} : item))} />}
           {activeTab === "stock" && !listingReconciliationOpen && (showStockDetails || gptItemImportOpen) && (
             <InventoryTable
@@ -3171,7 +3171,7 @@ export default function ResellerItApp() {
                 <button type="button" onClick={() => setActiveFinancePanel(null)} className="rounded-lg border border-[#ddcdb5] bg-white px-3 py-1.5 text-xs font-semibold text-[#247e77] hover:bg-[#fffaf0]">Back to Finance</button>
               </div>
               <FinanceHeader title={financeSectionDetails.reconciliation[0]} subtitle="Import and reconcile eBay orders, payments, fees and shipping labels." meta={`${ebayImportBatches.filter(b=>b.nativeKind!==LISTING_REPORT_KIND).length} imported sales batches`} />
-              <NativeEbayImport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onStage={({batch,records}) => persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,[...records,...normalizedEbayRecords],ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={selections => { const result=approveNativeOrders({records:normalizedEbayRecords,items,selections}); return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles); }} />
+              <NativeEbayImport items={items} records={normalizedEbayRecords} batches={ebayImportBatches} onLateLabels={input=>{const result=approveLateLabels({...input,items,records:normalizedEbayRecords,batches:ebayImportBatches});return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles);}} onStage={({batch,records}) => persistAll(items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,[...records,...normalizedEbayRecords],ebayMappingProfiles,[batch,...ebayImportBatches])} onApprove={selections => { const result=approveNativeOrders({records:normalizedEbayRecords,items,selections}); return persistAll(result.items,expenses,purchaseRecords,evidenceRecords,eigenbelege,purchaseTransactions,purchaseAllocations,result.records,ebayMappingProfiles); }} />
 
               <div className="rounded-3xl border border-[#f0be45]/20 bg-white p-5 shadow-sm">
                 <div className="mb-4 grid gap-3 sm:grid-cols-3">

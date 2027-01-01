@@ -149,3 +149,41 @@ export function approveNativeOrders({records,items,selections,now=new Date().toI
 }
 
 
+
+
+// Refresh only a previously missing shipping charge, from a later complete payment export.
+export function previewLateLabels({payments,source,records,items,batches}) {
+ if(!source?.name||!/^[a-f0-9]{64}$/i.test(source.sha256))throw Error("Payment source fingerprint required.");
+ const results=[];
+ for(const r of records){
+  const o=r.nativeOrder;
+  if(r.nativeKind!==NATIVE_EBAY_KIND||!r.nativePosted||r.postingStatus!=="posted"||!o||o.labelCostCents!=null||r.nativeAudit?.lateLabel)continue;
+  const item=items.find(i=>i.id===r.postedItemId), batch=batches.find(b=>b.id===r.batchId);
+  const old=batch?.rows?.filter(x=>x.orderId===o.orderId&&x.transactionId===o.transactionId);
+  if(records.filter(x=>x.nativePosted&&x.nativeOrder?.orderId===o.orderId&&x.nativeOrder?.transactionId===o.transactionId).length!==1||!item||items.filter(i=>i.ebayOrderId===o.orderId&&i.ebayTransactionId===o.transactionId).length!==1||item.ebayOrderId!==o.orderId||item.ebayTransactionId!==o.transactionId||old?.length!==1||old[0].labelCostCents!=null||o.problems?.length)continue;
+  if(batches.some(b=>b.transactionRows?.some(x=>x.orderId===o.orderId&&x.type==="shipping")))continue;
+  const tx=payments.filter(x=>x.orderId===o.orderId);
+  const labels=tx.filter(x=>x.type==="shipping");
+  if(labels.length!==1||labels[0].sourceDate<o.saleDate||labels[0].currency!=="EUR"||!Number.isSafeInteger(labels[0].netCents)||labels[0].netCents>=0||labels[0].grossCents!==labels[0].netCents)continue;
+  const fresh=reconcileGermanReports([o],tx,[]).rows[0];
+  if(fresh.problems.length||["itemCents","buyerShippingCents","grossCents","adFeeCents","otherFeeCents","baseFeeCents"].some(k=>fresh[k]!==o[k]))continue;
+  const labelCents=fresh.labelCostCents,amount=euros(labelCents);
+  const agrees=v=>absent(v)||(/^\d+(?:\.\d{1,2})?$/.test(clean(v))&&Math.round(Number(v)*100)===labelCents);
+  if(!agrees(item.actualShippingCost)||!agrees(item.shippingCost))continue;
+  results.push({recordId:r.id,itemId:item.id,orderId:o.orderId,title:o.title,labelCents,source:{name:source.name,sha256:source.sha256},label:labels[0],before:{actualShippingCost:item.actualShippingCost??null,shippingCost:item.shippingCost??null},amount});
+ }
+ return results;
+}
+export function approveLateLabels({payments,source,records,items,batches,selections,now=new Date().toISOString()}) {
+ const plans=previewLateLabels({payments,source,records,items,batches}), chosen=new Map();
+ for(const selection of selections){const p=plans.find(x=>x.recordId===selection.recordId);if(!p||JSON.stringify(p)!==JSON.stringify(selection)||chosen.has(p.recordId))throw Error("Late-label evidence changed or was already applied; re-review.");chosen.set(p.recordId,p);}
+ if(!chosen.size)throw Error("Select at least one reviewed shipping label.");
+ const byItem=new Map([...chosen.values()].map(p=>[p.itemId,p]));
+ return {items:items.map(i=>byItem.has(i.id)?{...i,actualShippingCost:byItem.get(i.id).amount,shippingCost:byItem.get(i.id).amount}:i),
+ records:records.map(r=>{const p=chosen.get(r.id);return p?{...r,nativeOrder:{...r.nativeOrder,labelCostCents:p.labelCents},shippingLabelCost:p.amount,nativeAudit:{...r.nativeAudit,lateLabel:{...p,oldReportLabel:null,appliedAt:now}}}:r;})};
+}
+export function effectiveNativeLabel(row,records) {
+ if(row.labelCostCents!=null)return Number.isSafeInteger(row.labelCostCents)?row.labelCostCents:null;
+ const corrected=records.filter(r=>r.nativePosted&&r.postingStatus==="posted"&&r.nativeOrder?.orderId===row.orderId&&r.nativeOrder?.transactionId===row.transactionId&&r.nativeAudit?.lateLabel?.oldReportLabel===null&&r.nativeAudit?.lateLabel?.orderId===row.orderId&&Number.isSafeInteger(r.nativeOrder?.labelCostCents)&&r.nativeAudit?.lateLabel?.labelCents===r.nativeOrder?.labelCostCents);
+ return corrected.length===1?corrected[0].nativeOrder.labelCostCents:null;
+}

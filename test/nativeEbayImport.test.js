@@ -26,3 +26,20 @@ test("changes after review, duplicate selections and stale sale linkage fail clo
 test("later recorded delivery/payout is preserved; refunded status blocks",()=>{const {records}=prepare(),r=records[0],item={...items[0],stockWorkflow:{payment:"payout_received",fulfilment:"delivered",order:"completed"}};assert.equal(nativeOrderPatch(r,item).stockWorkflow.fulfilment,"delivered");assert.equal(nativeOrderPatch(r,item).stockWorkflow.payment,"payout_received");assert.throws(()=>nativeOrderPatch(r,{...item,stockWorkflow:{payment:"refunded"}}),/manual review/);});
 test("v3 backup preserves native report and reviewed audit",()=>{const {batch,records}=prepare();const restored=prepareBackupRestore(JSON.parse(JSON.stringify(createBackup({items,normalizedEbayRecords:records,ebayImportBatches:[batch]}))));assert.equal(restored.ebayImportBatches[0].nativeKind,batch.nativeKind);assert.equal(restored.normalizedEbayRecords[0].nativeOrder.orderId,records[0].orderId);});
 
+import {previewLateLabels,approveLateLabels,effectiveNativeLabel} from '../src/nativeEbayImport.js';
+import {reportFinance} from '../src/financeFoundation.js';
+test('late label review preserves posted order and corrects finance without duplicating shipment',()=>{
+ const payments=parseGermanPayments(paysText), old=payments.filter(x=>x.type!=='shipping');
+ const {batch,records}=prepare({payments:old}),r=records[0],item=items[0],patch=nativeOrderPatch(r,item);
+ const posted=approveNativeOrders({records,items,selections:[{recordId:r.id,itemId:item.id,expectedBefore:Object.fromEntries(Object.keys(patch).map(k=>[k,item[k]??null]))}]});
+ const context={...posted,items:posted.items.map(i=>i.id===item.id?{...i,actualShippingCost:'6.19',shippingCost:'6.19'}:i),batches:[batch],payments,source:{name:'later.csv',sha256:'c'.repeat(64)}};
+ const selections=previewLateLabels(context);assert.equal(selections.length,1);
+ const out=approveLateLabels({...context,selections});assert.equal(out.items[0].actualShippingCost,'6.19');assert.equal(out.records.length,1);assert.equal(batch.rows[0].labelCostCents,null);assert.equal(effectiveNativeLabel(batch.rows[0],out.records),619);
+ assert.equal(out.records[0].nativeAudit.lateLabel.source.sha256,'c'.repeat(64));
+ assert.equal(previewLateLabels({...context,...out}).length,0);
+ assert.throws(()=>approveLateLabels({...context,...out,selections}));
+ const backup=prepareBackupRestore(JSON.parse(JSON.stringify(createBackup({items:out.items,normalizedEbayRecords:out.records,ebayImportBatches:[batch]}))));
+ assert.equal(effectiveNativeLabel(batch.rows[0],backup.normalizedEbayRecords),619);
+ for(const period of ['2026','2026-12']){const before=reportFinance([batch],context.records,period),after=reportFinance([batch],out.records,period);assert.equal(after.orderCount,before.orderCount);assert.equal(after.grossCents,before.grossCents);assert.equal(after.labelCostCents-before.labelCostCents,619);assert.equal(before.proceedsBeforeStockCents-after.proceedsBeforeStockCents,619);assert.equal(before.missingLabels-after.missingLabels,1);}assert.deepEqual(out.items,context.items);
+ for(const bad of [[...payments,payments.find(x=>x.type==='shipping')],payments.map(x=>x.type==='shipping'?{...x,netCents:-700,grossCents:-700}:x),payments.map(x=>x.type==='shipping'?{...x,type:'refund'}:x)])assert.equal(previewLateLabels({...context,payments:bad}).length,0);
+});
