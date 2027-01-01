@@ -3958,7 +3958,7 @@ export default function ResellerItApp() {
             </div>
           )}
 
-          {activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && activeTab !== "business" && filtered.map((item) => {
+          {activeTab !== "stock" && activeTab !== "sales" && activeTab !== "finance" && activeTab !== "tools" && activeTab !== "business" && activeTab !== "packaging" && filtered.map((item) => {
             const itemProfit = itemProfitValue(item);
             const classification = itemClassification(item);
             const proofExpanded = expandedProofId === item.id;

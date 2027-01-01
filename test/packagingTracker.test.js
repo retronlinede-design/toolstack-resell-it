@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {appendPackagingEvent,assertPackagingEvents,packagingState,packagingSummary,centsFromInput} from '../src/packagingTracker.js';
 import {createBackup,prepareBackupRestore,validateStoredCollections} from '../src/backupFoundation.js';
 import {loadInitialAppData,STORAGE_KEY} from '../src/resellitStorage.js';
@@ -64,4 +65,10 @@ test('backup v6 preserves packaging ledger, validates and protects older restore
  assert.throws(()=>validateStoredCollections({...backup,packagingEvents:undefined}),/packagingEvents/);
  const broken={...backup,packagingEvents:[{...events[0],gramsPerUnit:0}]};
  assert.throws(()=>prepareBackupRestore(broken));
+});
+
+test('Packaging page excludes legacy stock cards even with existing inventory',()=>{
+ const app=readFileSync(new URL('../src/App.jsx',import.meta.url),'utf8');
+ assert.match(app,/activeTab === "packaging" && <PackagingTracker/);
+ assert.match(app,/activeTab !== "packaging" && filtered\.map\(\(item\) => \{/);
 });
